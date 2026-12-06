@@ -47,20 +47,35 @@ export async function buscarValorFatura({ competencia, log, credenciais }) {
     await form.locator('input[name="password"]').fill(credenciais.senha)
     await form.locator('.g-recaptcha').first().click()
 
-    const entrou = await page
-      .waitForURL(/\/area-logada\//i, { timeout: 60_000 })
-      .then(() => true)
-      .catch(() => false)
-    if (!entrou) {
-      const desafio = await page
-        .locator('iframe[src*="recaptcha/api2/bframe"], iframe[title*="desafio" i], iframe[title*="challenge" i]')
-        .filter({ visible: true })
-        .count()
-      if (desafio > 0) {
-        throw new VerificacaoHumana(
-          'O Portal do Corretor pediu verificação de reCAPTCHA; lance o valor da fatura à mão em Sinistralidade.',
-        )
+    // Ou entra na área logada, ou o Google abre o desafio de imagens
+    // ("selecione os ônibus") — esse o robô NÃO resolve. Os dois são
+    // esperados juntos: conferir só depois do prazo perdia o desafio, que
+    // some/expira, e a mensagem saía "login não aceito".
+    const desafioVisivel = () =>
+      [...document.querySelectorAll('iframe[src*="recaptcha/api2/bframe"]')].some((f) => {
+        const r = f.getBoundingClientRect()
+        return r.width > 100 && r.height > 100 && r.top >= 0 && getComputedStyle(f).visibility === 'visible'
+      })
+    // Confere a cada segundo (a página navega ao entrar, o que derruba um
+    // waitForFunction no meio).
+    let resultado = 'nada'
+    for (const fim = Date.now() + 60_000; Date.now() < fim; ) {
+      if (/\/area-logada\//i.test(page.url())) {
+        resultado = 'entrou'
+        break
       }
+      if (await page.evaluate(desafioVisivel).catch(() => false)) {
+        resultado = 'desafio'
+        break
+      }
+      await page.waitForTimeout(1_000)
+    }
+    if (resultado === 'desafio') {
+      throw new VerificacaoHumana(
+        'O Portal do Corretor pediu verificação humana (reCAPTCHA de imagens) — o robô não resolve. Lance o valor da fatura à mão em Sinistralidade.',
+      )
+    }
+    if (resultado !== 'entrou' && !/\/area-logada\//i.test(page.url())) {
       throw new Error('Login no Portal do Corretor não aceito (confira login e senha em Configurações → Robôs).')
     }
     log('login no Portal do Corretor concluído')

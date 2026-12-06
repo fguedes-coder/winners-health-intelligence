@@ -55,7 +55,20 @@ const navItems: {
   { label: 'Configurações', href: '/configuracoes', icon: Settings },
 ]
 
-export function DashboardSidebar() {
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+export const mesCurto = (ym: string) => `${MESES[Number(ym.slice(5, 7)) - 1]}/${ym.slice(2, 4)}`
+
+/** Bolinha verde piscando: tem TXT baixado pelo robô esperando importação. */
+export function PontoParaImportar({ className }: { className?: string }) {
+  return (
+    <span className={cn('relative flex size-2.5', className)} aria-hidden>
+      <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+      <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
+    </span>
+  )
+}
+
+export function DashboardSidebar({ paraImportar = [] }: { paraImportar?: string[] }) {
   const pathname = usePathname()
 
   return (
@@ -88,6 +101,15 @@ export function DashboardSidebar() {
             >
               <Icon className="size-4.5 shrink-0" />
               <span className="flex-1">{item.label}</span>
+              {item.href === '/uploads' && paraImportar.length > 0 && (
+                <span
+                  className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
+                  title={`TXT pronto para importar: ${paraImportar.map(mesCurto).join(', ')}`}
+                >
+                  <PontoParaImportar className="size-2" />
+                  {paraImportar.map(mesCurto).join(', ')}
+                </span>
+              )}
               {item.badge && (
                 <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
                   {item.badge}
