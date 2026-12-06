@@ -1,20 +1,25 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Bell, LogOut, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
 import { BenefDisplayToggle } from '@/components/benef-display-toggle'
 import type { BenefDisplay } from '@/lib/display-prefs'
+import { mesCurto, PontoParaImportar } from '@/components/dashboard-sidebar'
 
 export function DashboardTopbar({
   title,
   benefDisplay,
   usuario,
+  paraImportar = [],
 }: {
   title: string
   benefDisplay: BenefDisplay
   usuario: { nome: string; cargo: string; iniciais: string }
+  /** Competências com TXT baixado pelo robô e ainda não importadas. */
+  paraImportar?: string[]
 }) {
   const router = useRouter()
 
@@ -47,6 +52,18 @@ export function DashboardTopbar({
             className="w-40 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
         </div>
+
+        {paraImportar.length > 0 && (
+          <Link
+            href="/uploads"
+            className="flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+            title="O robô baixou o TXT da SulAmérica — falta importar em Uploads"
+          >
+            <PontoParaImportar />
+            <span className="hidden sm:inline">Para importar: {paraImportar.map(mesCurto).join(', ')}</span>
+            <span className="sm:hidden">Importar</span>
+          </Link>
+        )}
 
         <Button variant="ghost" size="icon" aria-label="Notificações">
           <Bell className="size-4.5" />
