@@ -119,3 +119,24 @@ Alta confirmada (PR feat/alta-confirmada, 16/11/2026): sem alta no portal NÃO �
 
 Se fizemos mudanças relevantes, atualizar este arquivo com o que foi feito e
 o que falta, para a próxima sessão retomar sem precisar reexplorar o código.
+
+## Relatório de nov/26 e vidas por filial (07/12/2026, PRs #59–#63)
+
+- Vidas ativas de nov/26 = 132 (soma das 4 empresas na Consultar Faturamento
+  do Portal do Corretor = valor da fatura). A lista de cadastrados do portal
+  NÃO é lista de ativos.
+- Lentidão de ~10 s ao navegar: view `eventos_duplicados_marcados` comparava
+  11 colunas com IS NOT DISTINCT FROM; agora junta por uma chave texto
+  (`supabase/perf-eventos-duplicados.sql`, PR #59 — SQL já aplicado no banco).
+  Utilização/Radar ainda mandam ~5,7 MB ao navegador; não há `loading.tsx`.
+- Conta antiga (`lib/contas-antigas.ts`): atendimento > 6 meses antes da
+  competência; vira destaque com ≥ 10% do valor. Relatório mostra aviso,
+  sinistralidade sem elas e a IA não pode chamar internações de "principal
+  fator" nem recomendar "revisar contas antigas" (guardrails).
+- Tabela por filial no relatório: `faturas_subestipulante` (competência,
+  código, vidas, valor). O robô do Portal do Corretor lê essa tabela em
+  Ferramentas → Consultar Faturamento (PR #63) e preenche
+  `faturas.vidas_ativas` só se vazio e a soma bater com a fatura. A tela lista
+  outros clientes da corretora: só as linhas da DMS são guardadas.
+- O login do robô no Portal do Corretor vem caindo no reCAPTCHA de imagens
+  (o robô não resolve): nesses meses, fatura e vidas por filial ficam à mão.
