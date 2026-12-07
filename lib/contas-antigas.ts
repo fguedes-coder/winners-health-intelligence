@@ -17,6 +17,7 @@ type EventoBase = {
   dataAtendimento: string | null
   valorPago: number
   beneficiario: string
+  internacao?: boolean
 }
 
 export type ContasAntigas = {
@@ -25,8 +26,17 @@ export type ContasAntigas = {
   pessoas: number
   /** Participação no valor utilizado do período (%). */
   pctDoValor: number
-  /** Meses de atendimento (AAAA-MM), do mais antigo ao mais recente. */
+  /**
+   * Meses de atendimento (AAAA-MM) que pesam (≥ 10% do valor das contas
+   * antigas), do mais antigo ao mais recente. Listar todos poluía o texto
+   * com meses de poucos reais ("outubro/2025, novembro/2025, março/2026 e
+   * abril/2026" quando 97% era de novembro/2025).
+   */
   mesesAtendimento: string[]
+  /** Quantos meses de valor pequeno ficaram fora de `mesesAtendimento`. */
+  outrosMeses: number
+  /** Parte do valor que é de conta de internação. */
+  valorEmInternacoes: number
   /** Sinistralidade do período sem essas contas (%), quando há fatura. */
   sinistralidadeSem: number | null
   /** Valor por carteirinha — para não tratar a conta antiga como uso recente. */
@@ -59,7 +69,8 @@ export function apurarContasAntigas(
   let valor = 0
   let lancamentos = 0
   const pessoas = new Set<string>()
-  const meses = new Set<string>()
+  const meses = new Map<string, number>()
+  let valorEmInternacoes = 0
   const comps = new Set<string>()
   const porBeneficiario = new Map<string, number>()
   for (const e of eventos) {
@@ -69,19 +80,24 @@ export function apurarContasAntigas(
     valor += e.valorPago
     lancamentos++
     pessoas.add(e.beneficiario)
-    meses.add(e.dataAtendimento!.slice(0, 7))
+    const mes = e.dataAtendimento!.slice(0, 7)
+    meses.set(mes, (meses.get(mes) ?? 0) + e.valorPago)
+    if (e.internacao) valorEmInternacoes += e.valorPago
     porBeneficiario.set(e.beneficiario, (porBeneficiario.get(e.beneficiario) ?? 0) + e.valorPago)
   }
   if (total <= 0 || valor <= 0) return null
   const pctDoValor = (valor / total) * 100
   if (pctDoValor < PCT_MIN_DESTAQUE) return null
+  const principais = [...meses.entries()].filter(([, v]) => v >= valor * 0.1).map(([m]) => m).sort()
   const fatura = [...comps].reduce((s, c) => s + (faturaPorCompetencia[c] ?? 0), 0)
   return {
     valor,
     lancamentos,
     pessoas: pessoas.size,
     pctDoValor,
-    mesesAtendimento: [...meses].sort(),
+    mesesAtendimento: principais,
+    outrosMeses: meses.size - principais.length,
+    valorEmInternacoes,
     sinistralidadeSem: fatura > 0 ? ((total - valor) / fatura) * 100 : null,
     porBeneficiario,
   }

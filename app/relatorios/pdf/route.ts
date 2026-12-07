@@ -248,6 +248,7 @@ export async function GET(request: NextRequest) {
             valor: Math.round(contasAntigas.valor),
             pctDoValor: Number(contasAntigas.pctDoValor.toFixed(1)),
             mesesAtendimento: contasAntigas.mesesAtendimento.map(competenciaPorExtenso),
+            valorEmInternacoes: Math.round(contasAntigas.valorEmInternacoes),
             sinistralidadeSemPct:
               contasAntigas.sinistralidadeSem != null ? Number(contasAntigas.sinistralidadeSem.toFixed(1)) : null,
           }
@@ -279,7 +280,7 @@ export async function GET(request: NextRequest) {
         const antigo = contasAntigas?.porBeneficiario.get(ofensor.carteirinha) ?? 0
         const resumo =
           ofensor.valorTotal > 0 && antigo / ofensor.valorTotal >= 0.5
-            ? `${Math.round((antigo / ofensor.valorTotal) * 100)}% do valor deste beneficiário no período é de conta antiga — atendimento de mais de 6 meses atrás, paga só agora pela operadora. Não reflete utilização recente; recomenda-se apenas o acompanhamento de rotina.`
+            ? `${Math.round((antigo / ofensor.valorTotal) * 100)}% do valor deste beneficiário no período é de conta antiga — atendimento de mais de 6 meses atrás, paga só agora pela operadora. A classificação acima considera esse valor; como ele não reflete utilização recente, recomenda-se apenas o acompanhamento de rotina.`
             : panorama.analise.recomendacaoConsolidada
         return [
           {

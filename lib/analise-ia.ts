@@ -65,8 +65,17 @@ export function gerarAnaliseExecutiva(
   } = {},
 ): AnaliseExecutiva {
   const antigas = opcoes.contasAntigas ?? null
-  const fraseAntigas = antigas
-    ? `Desse valor, ${formatBRL(antigas.valor)} (${pctBR(antigas.pctDoValor)}) são contas antigas — atendimentos de ${lista(antigas.mesesAtendimento.map(competenciaPorExtenso))} pagos só agora pela operadora${antigas.sinistralidadeSem != null ? `; sem elas, a sinistralidade do mês seria de ${pctBR(antigas.sinistralidadeSem)}` : ''}.`
+  const mesesAntigas = antigas
+    ? `${lista(antigas.mesesAtendimento.map(competenciaPorExtenso))}${antigas.outrosMeses > 0 ? ` (e, em valor menor, de ${antigas.outrosMeses === 1 ? 'outro mês' : `outros ${antigas.outrosMeses} meses`})` : ''}`
+    : ''
+  const restoAntigas = antigas
+    ? `são contas antigas — atendimentos de ${mesesAntigas} pagos só agora pela operadora${antigas.sinistralidadeSem != null ? `; sem elas, a sinistralidade do mês seria de ${pctBR(antigas.sinistralidadeSem)}` : ''}.`
+    : ''
+  // No resumo vem logo depois da sinistralidade ("Desse valor" = o utilizado
+  // citado na frase de abertura); nos pontos de atenção precisa ficar de pé sozinha.
+  const fraseAntigas = antigas ? `Desse valor, ${formatBRL(antigas.valor)} (${pctBR(antigas.pctDoValor)}) ${restoAntigas}` : null
+  const pontoAntigas = antigas
+    ? `Do valor utilizado no período, ${formatBRL(antigas.valor)} (${pctBR(antigas.pctDoValor)}) ${restoAntigas}`
     : null
   const smRelevante = saudeMentalRelevante(opcoes.saudeMental)
   const k = data.kpis
@@ -97,7 +106,7 @@ export function gerarAnaliseExecutiva(
       `Sinistralidade de ${pctBR(sin)} no mês de referência, ${leitura(sin)}.`,
     )
   }
-  if (fraseAntigas) pontos.push(fraseAntigas)
+  if (pontoAntigas) pontos.push(pontoAntigas)
   if (acumulado !== null && janela) {
     pontos.push(
       `No acumulado ${janela} (${historico.length} competências), a sinistralidade é de ${pctBR(acumulado)}, ${leitura(acumulado)}.`,
@@ -129,8 +138,10 @@ export function gerarAnaliseExecutiva(
     .filter((c) => c.nome !== 'Demais Utilizações')
     .sort((a, b) => b.valor - a.valor)[0]
   if (catTop) {
+    const antigaNaCat =
+      antigas && catTop.nome === 'Internações' && antigas.valorEmInternacoes > 0 ? antigas.valorEmInternacoes : 0
     pontos.push(
-      `A categoria "${catTop.nome}" lidera o valor utilizado, respondendo por ${pctBR(catTop.pct)} do total.`,
+      `A categoria "${catTop.nome}" lidera o valor utilizado, respondendo por ${pctBR(catTop.pct)} do total${antigaNaCat ? ` — dos quais ${formatBRL(antigaNaCat)} são das contas antigas` : ''}.`,
     )
   }
 

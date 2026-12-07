@@ -2235,7 +2235,7 @@ ${c.procedimentos}`]),
     }
     const antigas = this.input.contasAntigas
     if (antigas) {
-      const mesesTxt = listaPtBR(antigas.mesesAtendimento.map((m) => fmtCompExt(m).toLowerCase()))
+      const mesesTxt = `${listaPtBR(antigas.mesesAtendimento.map((m) => fmtCompExt(m).toLowerCase()))}${antigas.outrosMeses > 0 ? ` (e, em valor menor, de ${antigas.outrosMeses === 1 ? 'outro mês' : `outros ${antigas.outrosMeses} meses`})` : ''}`
       this.calloutAtencao(
         'Conta antiga paga no período',
         `${formatBRL(antigas.valor)} (${pct(antigas.pctDoValor)} do valor utilizado) correspondem a ${antigas.lancamentos === 1 ? '1 lançamento' : `${antigas.lancamentos} lançamentos`} de atendimentos de ${mesesTxt}, pagos só agora pela operadora. Esse valor entra na competência de pagamento, mas não reflete utilização recente da carteira.${antigas.sinistralidadeSem != null ? ` Sem essas contas, a sinistralidade do período seria de ${pct(antigas.sinistralidadeSem)}.` : ''}`,

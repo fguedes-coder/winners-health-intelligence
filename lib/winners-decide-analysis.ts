@@ -63,6 +63,7 @@ export type OpcoesAnalise = {
     valor: number
     pctDoValor: number
     mesesAtendimento: string[]
+    valorEmInternacoes: number
     sinistralidadeSemPct: number | null
   } | null
 }
@@ -131,6 +132,7 @@ export async function gerarAnaliseWinnersDecide(
       valor: opcoes.contasAntigas.valor,
       pct_do_custo: opcoes.contasAntigas.pctDoValor,
       meses_atendimento: opcoes.contasAntigas.mesesAtendimento,
+      valor_em_internacoes: opcoes.contasAntigas.valorEmInternacoes,
       sinistralidade_sem_contas_antigas_pct: opcoes.contasAntigas.sinistralidadeSemPct,
     }
   }

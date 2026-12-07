@@ -249,6 +249,25 @@ export function resumirInternacoesRelatorio(
     partes.push(
       `As contas de internação pagas no período somam ${brl(resumoPagas.valor)} e correspondem a ${pl(pagas.length, 'internação identificada', 'internações identificadas')} no portal${resumoPagas.urgencia ? `, ${resumoPagas.urgencia} de urgência/emergência` : ''}${resumoPagas.permanenciaMedia != null ? `, com permanência média de ${dias(resumoPagas.permanenciaMedia)}` : ''}.`,
     )
+    // Internação de mais de 6 meses antes do período com conta paga agora
+    // (nov/26: uma de set/2025) — sem isto a permanência média parece do mês.
+    const limiteAntiga = (() => {
+      const [a, m] = opts.competenciaInicio.split('-').map(Number)
+      const t = a * 12 + (m - 1) - 6
+      return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}-01`
+    })()
+    const antigas = pagas.filter((x) => x.i.dataInternacao! < limiteAntiga)
+    if (antigas.length > 0) {
+      const mesAntiga = (d: string) => {
+        const nomes = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+        return `${nomes[Number(d.slice(5, 7)) - 1]}/${d.slice(0, 4)}`
+      }
+      partes.push(
+        antigas.length === 1
+          ? `Uma delas começou em ${mesAntiga(antigas[0].i.dataInternacao!)}: é conta antiga, paga só agora pela operadora.`
+          : `${antigas.length} delas começaram há mais de 6 meses (contas antigas, pagas só agora pela operadora).`,
+      )
+    }
     if (resumoPagas.reinternacoes > 0)
       partes.push(
         resumoPagas.reinternacoes === 1
@@ -262,7 +281,7 @@ export function resumirInternacoesRelatorio(
   }
   if (total > 0) {
     partes.push(
-      `${total === 1 ? 'Começou' : 'Começaram'} no período ${pl(total, 'internação, confirmada', 'internações, confirmadas')} pelo hospital: ${doPeriodo.filter(urg).length} de urgência/emergência e ${pl(doPeriodo.filter(cir).length, 'cirúrgica', 'cirúrgicas')}.`,
+      `${total === 1 ? 'Começou' : 'Começaram'} no período ${pl(total, 'internação, confirmada', 'internações, confirmadas')} pelo hospital: ${doPeriodo.filter(urg).length ? `${doPeriodo.filter(urg).length} de urgência/emergência` : 'nenhuma de urgência/emergência'} e ${doPeriodo.filter(cir).length ? pl(doPeriodo.filter(cir).length, 'cirúrgica', 'cirúrgicas') : 'nenhuma cirúrgica'}.`,
     )
     if (permanenciaMedia != null)
       partes.push(
