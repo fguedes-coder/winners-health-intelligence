@@ -24,12 +24,12 @@ import { cn } from '@/lib/utils'
 export type Tone = 'blue' | 'emerald' | 'sky' | 'amber' | 'teal' | 'violet'
 
 const TONE_BADGE: Record<Tone, string> = {
-  blue: 'bg-blue-500/15 text-blue-400',
-  emerald: 'bg-emerald-500/15 text-emerald-400',
-  sky: 'bg-sky-500/15 text-sky-400',
-  amber: 'bg-amber-500/15 text-amber-400',
-  teal: 'bg-teal-500/15 text-teal-400',
-  violet: 'bg-violet-500/15 text-violet-400',
+  blue: 'bg-blue-500/15 text-blue-600',
+  emerald: 'bg-emerald-500/15 text-emerald-600',
+  sky: 'bg-sky-500/15 text-sky-600',
+  amber: 'bg-amber-500/15 text-amber-600',
+  teal: 'bg-teal-500/15 text-teal-600',
+  violet: 'bg-violet-500/15 text-violet-600',
 }
 
 // Realce estratégico (borda + fundo tonalizado) para KPIs de destaque.
@@ -105,7 +105,7 @@ export function KpiCard({
               className={cn(
                 'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold',
                 good
-                  ? 'bg-emerald-500/15 text-emerald-400'
+                  ? 'bg-emerald-500/15 text-emerald-600'
                   : 'bg-destructive/15 text-destructive',
               )}
             >
@@ -284,7 +284,7 @@ export function SaudeMentalCard({
     >
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-500/15 text-teal-400">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-500/15 text-teal-600">
             <Brain className="size-5" />
           </div>
           <div>
@@ -304,7 +304,7 @@ export function SaudeMentalCard({
               ? 'bg-secondary text-muted-foreground'
               : subindo
                 ? 'bg-destructive/15 text-destructive'
-                : 'bg-emerald-500/15 text-emerald-400',
+                : 'bg-emerald-500/15 text-emerald-600',
           )}
         >
           {temTendencia ? (
@@ -346,7 +346,7 @@ export function SaudeMentalCard({
         })}
       </div>
 
-      <p className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-teal-400">
+      <p className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-teal-600">
         {temTendencia
           ? subindo
             ? 'Tendência de crescimento — atenção preventiva'

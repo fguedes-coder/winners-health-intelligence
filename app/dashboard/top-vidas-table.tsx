@@ -10,10 +10,10 @@ import { BeneficiaryPanoramaDrawer } from '@/components/beneficiary-panorama-dra
 import { formatBRL } from '@/lib/data'
 
 function prioridadeDe(score: number): { label: string; classe: string } {
-  if (score >= 95) return { label: 'Crítica', classe: 'text-red-400' }
-  if (score >= 70) return { label: 'Alta', classe: 'text-orange-400' }
-  if (score >= 40) return { label: 'Moderada', classe: 'text-amber-400' }
-  return { label: 'Baixa', classe: 'text-emerald-400' }
+  if (score >= 95) return { label: 'Crítica', classe: 'text-red-600' }
+  if (score >= 70) return { label: 'Alta', classe: 'text-orange-600' }
+  if (score >= 40) return { label: 'Moderada', classe: 'text-amber-600' }
+  return { label: 'Baixa', classe: 'text-emerald-600' }
 }
 
 export function TopVidasTable({
@@ -106,7 +106,7 @@ export function TopVidasTable({
                           <span className="font-mono text-xs text-muted-foreground group-hover:text-primary">
                             {b.carteirinha}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-500 group-hover:bg-amber-500/25">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-600 group-hover:bg-amber-500/25">
                             <UserPlus className="size-3" />
                             sem nome
                           </span>

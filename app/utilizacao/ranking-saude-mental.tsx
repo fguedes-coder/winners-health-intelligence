@@ -42,9 +42,9 @@ type LinhaRanking = {
 
 // Cores por nível — apenas indicador de FREQUÊNCIA, não gravidade clínica.
 const NIVEL_STYLE: Record<NivelAtencaoSM, string> = {
-  Baixo: 'bg-emerald-500/15 text-emerald-400',
-  Moderado: 'bg-amber-500/15 text-amber-400',
-  Alto: 'bg-orange-500/15 text-orange-400',
+  Baixo: 'bg-emerald-500/15 text-emerald-600',
+  Moderado: 'bg-amber-500/15 text-amber-600',
+  Alto: 'bg-orange-500/15 text-orange-600',
   Crítico: 'bg-destructive/15 text-destructive',
 }
 

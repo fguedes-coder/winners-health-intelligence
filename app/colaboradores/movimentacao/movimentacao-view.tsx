@@ -148,7 +148,7 @@ export function MovimentacaoView({
           }
         />
         <StatCard
-          icon={<TrendingDown className="size-4 text-amber-500" />}
+          icon={<TrendingDown className="size-4 text-amber-600" />}
           label="Utilização de quem saiu"
           valor={formatBRL(valorSaidas)}
           nota={`${saidasComUso.length} pessoa(s) com uso antes de sair`}

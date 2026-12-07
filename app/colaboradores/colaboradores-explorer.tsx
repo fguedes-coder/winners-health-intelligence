@@ -487,7 +487,7 @@ export function ColaboradoresExplorer({
       */}
       {data.baseVidasDeOutraCompetencia && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-5">
-          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600">
             <AlertTriangle className="size-5" aria-hidden="true" />
           </span>
           <div>
@@ -587,7 +587,7 @@ export function ColaboradoresExplorer({
 
       {data.temBaseVidas && data.totalSemClassificacao > 0 && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-5">
-          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600">
             <AlertTriangle className="size-5" aria-hidden="true" />
           </span>
           <div>
@@ -616,7 +616,7 @@ export function ColaboradoresExplorer({
       {data.temBaseVidas && data.utilizadoresForaDaBase > 0 && (
         <div className="flex flex-col gap-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
+            <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600">
               <ScanSearch className="size-5" aria-hidden="true" />
             </span>
             <div>

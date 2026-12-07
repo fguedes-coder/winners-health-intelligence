@@ -106,7 +106,7 @@ function FaturaDaColeta({ coleta }: { coleta: ColetaSulAmerica | null }) {
     default:
       return (
         <span className={`${base} text-muted-foreground`}>
-          <AlertTriangle className="size-3.5 shrink-0 text-amber-500" />
+          <AlertTriangle className="size-3.5 shrink-0 text-amber-600" />
           Fatura de {mes} não lida no portal
           {coleta.fatura_mensagem ? `: ${coleta.fatura_mensagem}` : '.'}
         </span>
@@ -665,7 +665,7 @@ export function UploadsManager({
                     </>
                   ) : aguardandoLiberacao ? (
                     <>
-                      <Loader2 className="size-4 shrink-0 animate-spin text-amber-500" />
+                      <Loader2 className="size-4 shrink-0 animate-spin text-amber-600" />
                       <span className="text-sm text-foreground">
                         Arquivo de{' '}
                         <strong>{mesReferencia(ultimaColeta!.competencia)}</strong>{' '}

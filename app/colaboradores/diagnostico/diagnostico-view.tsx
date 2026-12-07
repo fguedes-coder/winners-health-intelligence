@@ -98,7 +98,7 @@ function StatCard({
     tone === 'danger'
       ? 'bg-destructive/15 text-destructive'
       : tone === 'success'
-        ? 'bg-emerald-500/15 text-emerald-400'
+        ? 'bg-emerald-500/15 text-emerald-600'
         : 'bg-primary/10 text-primary'
   return (
     <div className={`rounded-xl border p-4 ${toneRing}`}>
@@ -120,10 +120,10 @@ function CampoBadge({ campo }: { campo: CampoVinculo }) {
   const Icon = CAMPO_ICON[campo]
   const cls =
     campo === 'NOME'
-      ? 'border-sky-500/40 bg-sky-500/10 text-sky-400'
+      ? 'border-sky-500/40 bg-sky-500/10 text-sky-600'
       : campo === 'CPF'
-        ? 'border-violet-500/40 bg-violet-500/10 text-violet-400'
-        : 'border-amber-500/40 bg-amber-500/10 text-amber-500'
+        ? 'border-violet-500/40 bg-violet-500/10 text-violet-600'
+        : 'border-amber-500/40 bg-amber-500/10 text-amber-600'
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${cls}`}
@@ -264,7 +264,7 @@ export function DiagnosticoView({
           Voltar para Beneficiários
         </Link>
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm">
-          <FileWarning className="mt-0.5 size-5 shrink-0 text-amber-500" />
+          <FileWarning className="mt-0.5 size-5 shrink-0 text-amber-600" />
           <p className="text-pretty text-muted-foreground">
             Nenhuma <span className="font-medium text-foreground">Base de Vidas Elegíveis</span>{' '}
             foi importada ainda. Importe a base cadastral em Beneficiários para
@@ -377,7 +377,7 @@ export function DiagnosticoView({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-muted-foreground">
-              <span className="font-semibold text-emerald-400">
+              <span className="font-semibold text-emerald-600">
                 {formatNumber(data.utilizadoresConciliados)}
               </span>{' '}
               conciliados

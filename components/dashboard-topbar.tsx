@@ -31,7 +31,7 @@ export function DashboardTopbar({
   }
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-border bg-background/80 px-4 backdrop-blur md:px-6">
+    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/95 px-4 shadow-sm backdrop-blur-xl md:px-6">
       <div className="min-w-0">
         <h1 className="truncate text-lg font-semibold text-foreground">
           {title}
@@ -56,7 +56,7 @@ export function DashboardTopbar({
         {paraImportar.length > 0 && (
           <Link
             href="/uploads"
-            className="flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+            className="flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20"
             title="O robô baixou o TXT da SulAmérica — falta importar em Uploads"
           >
             <PontoParaImportar />
