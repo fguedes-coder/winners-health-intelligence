@@ -240,34 +240,55 @@ export function resumirInternacoesRelatorio(
     opts.anonimizado && sm > 0 && sm < K_ANONIMATO ? `menos de ${K_ANONIMATO}` : sm.toLocaleString('pt-BR')
   const dec = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 
+  // Plural certo no texto que vai ao cliente ("1 internação", não "internação(ões)").
+  const pl = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`
+  const dias = (v: number) => `${dec(v)} ${v === 1 ? 'dia' : 'dias'}`
+
   const partes: string[] = []
   if (pagas.length > 0) {
     partes.push(
-      `As contas de internação pagas no período somam ${brl(resumoPagas.valor)} e correspondem a ${pagas.length} internação(ões) identificada(s) no portal${resumoPagas.urgencia ? `, ${resumoPagas.urgencia} de urgência/emergência` : ''}${resumoPagas.permanenciaMedia != null ? `, com permanência média de ${dec(resumoPagas.permanenciaMedia)} dia(s)` : ''}.`,
+      `As contas de internação pagas no período somam ${brl(resumoPagas.valor)} e correspondem a ${pl(pagas.length, 'internação identificada', 'internações identificadas')} no portal${resumoPagas.urgencia ? `, ${resumoPagas.urgencia} de urgência/emergência` : ''}${resumoPagas.permanenciaMedia != null ? `, com permanência média de ${dias(resumoPagas.permanenciaMedia)}` : ''}.`,
     )
     if (resumoPagas.reinternacoes > 0)
-      partes.push(`${resumoPagas.reinternacoes} delas foi(ram) reinternação em até 30 dias após uma alta.`)
+      partes.push(
+        resumoPagas.reinternacoes === 1
+          ? '1 delas foi reinternação em até 30 dias após uma alta.'
+          : `${resumoPagas.reinternacoes} delas foram reinternações em até 30 dias após uma alta.`,
+      )
     if (opts.pessoasTXT != null && opts.pessoasTXT > pagas.length)
       partes.push(
-        `${opts.pessoasTXT - pagas.length} internação(ões) do arquivo da operadora não têm correspondência no portal (anteriores ao início da coleta ou fora da janela de datas).`,
+        `${pl(opts.pessoasTXT - pagas.length, 'internação do arquivo da operadora não tem', 'internações do arquivo da operadora não têm')} correspondência no portal (anteriores ao início da coleta ou fora da janela de datas).`,
       )
   }
   if (total > 0) {
     partes.push(
-      `Começaram no período ${total} internação(ões), confirmadas pelo hospital: ${doPeriodo.filter(urg).length} de urgência/emergência e ${doPeriodo.filter(cir).length} cirúrgica(s).`,
+      `${total === 1 ? 'Começou' : 'Começaram'} no período ${pl(total, 'internação, confirmada', 'internações, confirmadas')} pelo hospital: ${doPeriodo.filter(urg).length} de urgência/emergência e ${pl(doPeriodo.filter(cir).length, 'cirúrgica', 'cirúrgicas')}.`,
     )
     if (permanenciaMedia != null)
-      partes.push(`A permanência média das que já tiveram alta foi de ${dec(permanenciaMedia)} dia(s).`)
+      partes.push(
+        altas.length === 1
+          ? `A permanência, já com alta, foi de ${dias(permanenciaMedia)}.`
+          : `A permanência média das que já tiveram alta foi de ${dias(permanenciaMedia)}.`,
+      )
     if (reint > 0)
       partes.push(
-        `${reint} caso(s) de reinternação em até 30 dias após a alta — ponto de atenção para acompanhamento pós-alta.`,
+        `${pl(reint, 'caso', 'casos')} de reinternação em até 30 dias após a alta — ponto de atenção para acompanhamento pós-alta.`,
       )
     if (comCusto.length < total)
       partes.push(
-        `${total - comCusto.length} dessas internações ainda não têm conta paga: o custo entra nos próximos arquivos da operadora.`,
+        total === 1
+          ? 'Essa internação ainda não tem conta paga: o custo entra nos próximos arquivos da operadora.'
+          : total - comCusto.length === 1
+            ? '1 dessas internações ainda não tem conta paga: o custo entra nos próximos arquivos da operadora.'
+            : `${total - comCusto.length} dessas internações ainda não têm conta paga: o custo entra nos próximos arquivos da operadora.`,
       )
   }
-  if (internadosHoje > 0) partes.push(`Na data deste relatório, ${internadosHoje} beneficiário(s) seguem internados.`)
+  if (internadosHoje > 0)
+    partes.push(
+      internadosHoje === 1
+        ? 'Na data deste relatório, 1 beneficiário segue internado.'
+        : `Na data deste relatório, ${internadosHoje} beneficiários seguem internados.`,
+    )
 
   const autorizacoes = opts.autorizacoes
     ? resumirAutorizacoes(opts.autorizacoes, inicio, fim, opts.anonimizado)
@@ -275,7 +296,9 @@ export function resumirInternacoesRelatorio(
   if (autorizacoes && autorizacoes.total > 0) {
     const top = autorizacoes.porTipo.slice(0, 2).map((t) => `${t.tipo} (${t.total})`).join(' e ')
     partes.push(
-      `Fora internação, foram ${autorizacoes.total} pedido(s) de autorização no período — principalmente ${top}${autorizacoes.negadas ? `; ${autorizacoes.negadas} negado(s)` : ''}.`,
+      autorizacoes.total === 1
+        ? `Fora internação, houve 1 pedido de autorização no período (${autorizacoes.porTipo[0]?.tipo ?? '—'})${autorizacoes.negadas ? ', negado' : ''}.`
+        : `Fora internação, foram ${autorizacoes.total} pedidos de autorização no período — principalmente ${top}${autorizacoes.negadas ? `; ${pl(autorizacoes.negadas, 'negado', 'negados')}` : ''}.`,
     )
   }
 

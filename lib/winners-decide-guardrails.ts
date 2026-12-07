@@ -32,6 +32,11 @@ export type FatosCarteira = {
    * leva o leitor a julgar o contrato pelo mês isolado.
    */
   acumuladoContratoPct?: number | null
+  /**
+   * O relatório traz a série mensal do ano contratual (só percentuais): a IA
+   * pode descrever a evolução, mas continua sem projetar.
+   */
+  serieContrato?: boolean
 }
 
 /** "285.107" / "2.910,50" → número. */
@@ -177,7 +182,8 @@ export function validarAnaliseIA(
   }
 
   // 3) comparação temporal sem competência anterior no recorte
-  const comparacao = fatos.competencias < 2 ? RE_COMPARACAO_TEMPORAL.exec(texto) : null
+  const comparacao =
+    fatos.competencias < 2 && !fatos.serieContrato ? RE_COMPARACAO_TEMPORAL.exec(texto) : null
   if (comparacao) {
     // O trecho vai no motivo: aparece no log e na instrução de correção, e o
     // modelo sabe exatamente o que tirar na segunda tentativa.
@@ -238,9 +244,19 @@ export function validarAnaliseIA(
 }
 
 /** Regra adicional injetada no prompt quando não há série para projetar. */
-export function regraSerieInsuficiente(competencias: number): string {
+export function regraSerieInsuficiente(competencias: number, serieContrato = false): string {
+  // Relatório mensal: o recorte é um mês, mas o documento traz a série do ano
+  // contratual (página de sinistralidade). Dizer "série insuficiente" ali
+  // contradizia o próprio relatório (nov/26).
+  if (serieContrato) {
+    return [
+      `ATENÇÃO — o recorte analisado tem ${competencias === 1 ? '1 competência' : `${competencias} competências`}, mas "contexto_contrato.serie_mensal" traz a sinistralidade de cada mês do ano contratual.`,
+      'Use a série para situar o mês (picos, meses baixos, acumulado), citando só os percentuais dela.',
+      'É PROIBIDO projetar sinistralidade futura, estimar tendência quantificada ou citar faixas de reajuste. Não escreva que a série histórica é insuficiente.',
+    ].join(' ')
+  }
   return [
-    `ATENÇÃO — SÉRIE HISTÓRICA INSUFICIENTE: o recorte analisado tem apenas ${competencias} competência(s).`,
+    `ATENÇÃO — SÉRIE HISTÓRICA INSUFICIENTE: o recorte analisado tem apenas ${competencias === 1 ? '1 competência' : `${competencias} competências`}.`,
     'É PROIBIDO projetar sinistralidade, estimar tendência quantificada ou citar faixas de reajuste.',
     'Onde a projeção seria esperada, escreva explicitamente "série histórica insuficiente para projeção" e trate o período como uma fotografia, não como tendência.',
     ...(competencias < 2

@@ -601,7 +601,7 @@ function montarPlanoAcao(
 
   const conclusao =
     beneficiariosPrioritarios > 0
-      ? `A análise identificou ${beneficiariosPrioritarios} beneficiário(s) em monitoramento prioritário, representando ${(valorTotalCarteira > 0 ? (valorPrioritario / valorTotalCarteira) * 100 : 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% dos custos assistenciais da carteira. Recomenda-se a implementação das ações preventivas sugeridas, com foco em ${listaAcoes}. O potencial impacto financeiro monitorado é de ${formatMoeda(valorPrioritario)}, com oportunidade estimada de economia de ${formatMoeda(economiaPotencial)}.`
+      ? `A análise identificou ${beneficiariosPrioritarios} ${beneficiariosPrioritarios === 1 ? 'beneficiário' : 'beneficiários'} em monitoramento prioritário, representando ${(valorTotalCarteira > 0 ? (valorPrioritario / valorTotalCarteira) * 100 : 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% dos custos assistenciais da carteira. Recomenda-se a implementação das ações preventivas sugeridas, com foco em ${listaAcoes}. O potencial impacto financeiro monitorado é de ${formatMoeda(valorPrioritario)}, com oportunidade estimada de economia de ${formatMoeda(economiaPotencial)}.`
       : 'Sem beneficiários prioritários no período. Manter acompanhamento preventivo de rotina para preservar a sustentabilidade do contrato.'
 
   return {
@@ -910,21 +910,21 @@ function montarResumoOportunidades(d: {
 
   const partes: string[] = []
   partes.push(
-    `${prioritarias} vida(s) concentram prioridade de intervenção (P1+P2), representando ${d.pctCustoPrioritario.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% do custo assistencial da carteira (${formatMoeda(d.valorPrioritario)}).`,
+    `${prioritarias} ${prioritarias === 1 ? 'vida concentra' : 'vidas concentram'} prioridade de intervenção (P1+P2), representando ${d.pctCustoPrioritario.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% do custo assistencial da carteira (${formatMoeda(d.valorPrioritario)}).`,
   )
   if (d.vidasP1 > 0) {
     partes.push(
-      `${d.vidasP1} exige(m) ação imediata (P1), com gestão de caso ativa para conter a exposição financeira e prevenir novas internações de alto custo.`,
+      `${d.vidasP1} ${d.vidasP1 === 1 ? 'exige' : 'exigem'} ação imediata (P1), com gestão de caso ativa para conter a exposição financeira e prevenir novas internações de alto custo.`,
     )
   }
   if (d.vidasP2 > 0) {
     partes.push(
-      `${d.vidasP2} demanda(m) alta atenção (P2), com acompanhamento assistencial dirigido antes da renovação.`,
+      `${d.vidasP2} ${d.vidasP2 === 1 ? 'demanda' : 'demandam'} alta atenção (P2), com acompanhamento assistencial dirigido antes da renovação.`,
     )
   }
   if (d.vidasEconomiaAlta > 0) {
     partes.push(
-      `${d.vidasEconomiaAlta} vida(s) apresentam alto potencial de economia por gestão assistencial (reinternações evitáveis, coordenação do cuidado e gestão de alto custo).`,
+      `${d.vidasEconomiaAlta} ${d.vidasEconomiaAlta === 1 ? 'vida apresenta' : 'vidas apresentam'} alto potencial de economia por gestão assistencial (reinternações evitáveis, coordenação do cuidado e gestão de alto custo).`,
     )
   }
   partes.push(
