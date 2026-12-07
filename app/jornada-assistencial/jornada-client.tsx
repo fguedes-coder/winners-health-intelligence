@@ -51,9 +51,9 @@ import { CategoriaDonutChart, EvolucaoCustosChart } from './jornada-charts'
 
 const RISCO_BADGE: Record<Risco, string> = {
   Crítico: 'bg-destructive/15 text-destructive',
-  Alto: 'bg-orange-500/15 text-orange-400',
-  Moderado: 'bg-amber-500/15 text-amber-400',
-  Baixo: 'bg-emerald-500/15 text-emerald-400',
+  Alto: 'bg-orange-500/15 text-orange-600',
+  Moderado: 'bg-amber-500/15 text-amber-600',
+  Baixo: 'bg-emerald-500/15 text-emerald-600',
 }
 
 const EVENTO_ICON: Record<string, LucideIcon> = {
@@ -67,13 +67,13 @@ const EVENTO_ICON: Record<string, LucideIcon> = {
 }
 
 const EVENTO_TONE: Record<string, string> = {
-  Consulta: 'bg-blue-500/15 text-blue-400 ring-blue-500/30',
-  Exame: 'bg-violet-500/15 text-violet-400 ring-violet-500/30',
-  'Pronto Socorro': 'bg-orange-500/15 text-orange-400 ring-orange-500/30',
+  Consulta: 'bg-blue-500/15 text-blue-600 ring-blue-500/30',
+  Exame: 'bg-violet-500/15 text-violet-600 ring-violet-500/30',
+  'Pronto Socorro': 'bg-orange-500/15 text-orange-600 ring-orange-500/30',
   Internação: 'bg-destructive/15 text-destructive ring-destructive/30',
-  Alta: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30',
+  Alta: 'bg-emerald-500/15 text-emerald-600 ring-emerald-500/30',
   Reinternação: 'bg-destructive/15 text-destructive ring-destructive/30',
-  Retorno: 'bg-teal-500/15 text-teal-400 ring-teal-500/30',
+  Retorno: 'bg-teal-500/15 text-teal-600 ring-teal-500/30',
 }
 
 const TABS = [
@@ -438,7 +438,7 @@ export function JornadaClient({ eventos }: { eventos: EventoDetalhado[] }) {
               {beneficiario.sinais.map((s) => (
                 <span
                   key={s}
-                  className="inline-flex items-center rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-400"
+                  className="inline-flex items-center rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600"
                 >
                   {s}
                 </span>

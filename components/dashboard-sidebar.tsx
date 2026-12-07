@@ -72,14 +72,14 @@ export function DashboardSidebar({ paraImportar = [] }: { paraImportar?: string[
   const pathname = usePathname()
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-      <div className="flex h-16 items-center gap-2.5 border-b border-sidebar-border px-5">
+    <aside className="sidebar-gradient hidden w-64 shrink-0 flex-col border-r border-sidebar-border text-white md:flex">
+      <div className="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
         <WinnersLogo size="sm" />
         <div className="flex flex-col leading-tight">
-          <span className="text-sm font-semibold text-sidebar-foreground">
+          <span className="text-sm font-semibold text-white">
             Winners Health
           </span>
-          <span className="text-xs text-muted-foreground">Intelligence</span>
+          <span className="text-xs text-white/70">Intelligence</span>
         </div>
       </div>
 
@@ -95,15 +95,15 @@ export function DashboardSidebar({ paraImportar = [] }: { paraImportar?: string[
               className={cn(
                 'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                 active
-                  ? 'bg-primary/15 text-primary before:absolute before:left-0 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-primary'
-                  : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                  ? 'border-l-[3px] border-white bg-[hsl(221_60%_50%)] text-white shadow-sm'
+                  : 'text-white/70 hover:bg-white/10 hover:text-white',
               )}
             >
               <Icon className="size-4.5 shrink-0" />
               <span className="flex-1">{item.label}</span>
               {item.href === '/uploads' && paraImportar.length > 0 && (
                 <span
-                  className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
+                  className="flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-100"
                   title={`TXT pronto para importar: ${paraImportar.map(mesCurto).join(', ')}`}
                 >
                   <PontoParaImportar className="size-2" />
@@ -111,7 +111,7 @@ export function DashboardSidebar({ paraImportar = [] }: { paraImportar?: string[
                 </span>
               )}
               {item.badge && (
-                <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                <span className="rounded-full border border-[hsl(43_65%_48%/0.4)] bg-[hsl(43_65%_48%/0.15)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[hsl(43_72%_62%)]">
                   {item.badge}
                 </span>
               )}
@@ -120,12 +120,12 @@ export function DashboardSidebar({ paraImportar = [] }: { paraImportar?: string[
         })}
       </nav>
 
-      <div className="border-t border-sidebar-border p-4">
-        <div className="rounded-lg bg-sidebar-accent p-3">
-          <p className="text-xs font-medium text-sidebar-foreground">
+      <div className="border-t border-white/10 p-4">
+        <div className="rounded-lg bg-white/10 p-3">
+          <p className="text-xs font-medium text-white">
             Winners Corretora
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs text-white/70">
             Plano Enterprise
           </p>
         </div>

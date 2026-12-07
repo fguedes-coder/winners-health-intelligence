@@ -67,7 +67,7 @@ export default async function RelatoriosPage({
                   className={
                     anonimizado
                       ? 'size-5 text-primary'
-                      : 'size-5 text-amber-500'
+                      : 'size-5 text-amber-600'
                   }
                 />
                 <span className="text-sm font-semibold text-foreground">

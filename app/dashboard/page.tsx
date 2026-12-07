@@ -444,7 +444,7 @@ export default async function DashboardPage({
                 className={`flex size-24 items-center justify-center rounded-full border-4 ${
                   tendenciaAlta
                     ? 'border-destructive/30 text-destructive'
-                    : 'border-emerald-500/30 text-emerald-400'
+                    : 'border-emerald-500/30 text-emerald-600'
                 }`}
               >
                 {tendenciaAlta ? (
@@ -456,7 +456,7 @@ export default async function DashboardPage({
               <div>
                 <span
                   className={`text-4xl font-bold tracking-tight ${
-                    tendenciaAlta ? 'text-destructive' : 'text-emerald-400'
+                    tendenciaAlta ? 'text-destructive' : 'text-emerald-600'
                   }`}
                 >
                   {varUtil === null
@@ -562,12 +562,12 @@ const aprofundar: {
 ]
 
 const APROFUNDAR_TONE: Record<Tone, string> = {
-  blue: 'bg-blue-500/15 text-blue-400',
-  emerald: 'bg-emerald-500/15 text-emerald-400',
-  sky: 'bg-sky-500/15 text-sky-400',
-  amber: 'bg-amber-500/15 text-amber-400',
-  teal: 'bg-teal-500/15 text-teal-400',
-  violet: 'bg-violet-500/15 text-violet-400',
+  blue: 'bg-blue-500/15 text-blue-600',
+  emerald: 'bg-emerald-500/15 text-emerald-600',
+  sky: 'bg-sky-500/15 text-sky-600',
+  amber: 'bg-amber-500/15 text-amber-600',
+  teal: 'bg-teal-500/15 text-teal-600',
+  violet: 'bg-violet-500/15 text-violet-600',
 }
 
 function AprofundarCard({

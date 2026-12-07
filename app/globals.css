@@ -6,7 +6,7 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: var(--font-geist-sans), 'Geist Fallback';
+  --font-sans: 'Segoe UI', system-ui, -apple-system, var(--font-geist-sans), sans-serif;
   --font-mono: var(--font-geist-mono), 'Geist Mono Fallback';
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -51,49 +51,58 @@
 }
 
 :root {
-  color-scheme: dark;
-  /* Winners brand palette: Dark Navy #0B1F2A, Primary #0A1E8A, Secondary #007BFF, Light #1DA1F2 */
-  --background: oklch(0.18 0.028 240);
-  --foreground: oklch(0.96 0.008 240);
-  --card: oklch(0.22 0.032 242);
-  --card-foreground: oklch(0.96 0.008 240);
-  --popover: oklch(0.22 0.032 242);
-  --popover-foreground: oklch(0.96 0.008 240);
-  --primary: oklch(0.58 0.2 256);
-  --primary-foreground: oklch(0.99 0.005 240);
-  --secondary: oklch(0.28 0.035 242);
-  --secondary-foreground: oklch(0.96 0.008 240);
-  --muted: oklch(0.28 0.035 242);
-  --muted-foreground: oklch(0.72 0.025 240);
-  --accent: oklch(0.34 0.07 256);
-  --accent-foreground: oklch(0.96 0.008 240);
-  --destructive: oklch(0.62 0.2 25);
-  --success: oklch(0.68 0.15 238);
-  --warning: oklch(0.78 0.15 78);
-  --border: oklch(0.32 0.038 242);
-  --input: oklch(0.32 0.038 242);
-  --ring: oklch(0.62 0.19 250);
-  --chart-1: oklch(0.58 0.2 256);
-  --chart-2: oklch(0.68 0.15 238);
-  --chart-3: oklch(0.79 0.11 232);
-  --chart-4: oklch(0.42 0.19 268);
-  --chart-5: oklch(0.86 0.07 228);
+  color-scheme: light;
+  /* Mesmo tema do Winners Broker (claro): fundo cinza-azulado bem claro,
+     cartões brancos, azul royal #0047A8 e detalhes dourados. */
+  --background: hsl(210 20% 98%);
+  --foreground: hsl(222 47% 11%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222 47% 11%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(222 47% 11%);
+  --primary: hsl(217 100% 33%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(210 20% 96%);
+  --secondary-foreground: hsl(222 47% 11%);
+  --muted: hsl(210 16% 93%);
+  --muted-foreground: hsl(215 16% 47%);
+  --accent: hsl(217 70% 95%);
+  --accent-foreground: hsl(217 100% 26%);
+  --destructive: hsl(0 72% 51%);
+  --success: hsl(205 85% 38%);
+  --warning: hsl(32 90% 44%);
+  --border: hsl(214 20% 90%);
+  --input: hsl(214 20% 90%);
+  --ring: hsl(217 100% 33%);
+  --chart-1: hsl(217 100% 33%);
+  --chart-2: hsl(221 60% 50%);
+  --chart-3: hsl(205 75% 55%);
+  --chart-4: hsl(43 65% 48%);
+  --chart-5: hsl(214 30% 72%);
   --radius: 0.625rem;
-  --sidebar: oklch(0.2 0.03 240);
-  --sidebar-foreground: oklch(0.9 0.012 240);
-  --sidebar-primary: oklch(0.58 0.2 256);
-  --sidebar-primary-foreground: oklch(0.99 0.005 240);
-  --sidebar-accent: oklch(0.28 0.035 242);
-  --sidebar-accent-foreground: oklch(0.96 0.008 240);
-  --sidebar-border: oklch(0.3 0.036 242);
-  --sidebar-ring: oklch(0.62 0.19 250);
-  /* Winners brand gradient */
+  --sidebar: hsl(217 100% 33%);
+  --sidebar-foreground: hsl(0 0% 100%);
+  --sidebar-primary: hsl(0 0% 100%);
+  --sidebar-primary-foreground: hsl(217 100% 33%);
+  --sidebar-accent: hsl(217 80% 40%);
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(217 80% 38%);
+  --sidebar-ring: hsl(221 60% 50%);
+  --gold: hsl(43 65% 48%);
+  --gold-light: hsl(43 72% 62%);
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 2px 6px -1px rgb(0 0 0 / 0.06);
+  /* Degradê da marca (mesmo azul do menu) */
   --winners-gradient: linear-gradient(
     135deg,
-    oklch(0.34 0.18 268) 0%,
-    oklch(0.5 0.2 258) 45%,
-    oklch(0.65 0.16 240) 100%
+    hsl(217 100% 26%) 0%,
+    hsl(217 100% 33%) 50%,
+    hsl(221 60% 50%) 100%
   );
+}
+
+/* Menu lateral do Broker: azul royal em degradê vertical. */
+.sidebar-gradient {
+  background: linear-gradient(180deg, hsl(217 100% 28%) 0%, hsl(217 100% 33%) 50%, hsl(221 80% 38%) 100%);
 }
 
 @layer base {
