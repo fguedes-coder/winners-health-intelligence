@@ -80,6 +80,12 @@ function extrairFatos(payload: PayloadIA, faturaTotal: number | null): FatosCart
     competencias: payload.competencias_analisadas,
     acumuladoContratoPct: payload.contexto_contrato?.sinistralidade_acumulada_pct ?? null,
     serieContrato: (payload.contexto_contrato?.serie_mensal?.length ?? 0) >= 2,
+    contasAntigas: Boolean(payload.contas_antigas),
+    internacoesSaoContaAntiga: (() => {
+      const ca = payload.contas_antigas
+      const intern = payload.custo_por_categoria.find((c) => /interna/i.test(c.categoria))
+      return Boolean(ca && intern && intern.custo > 0 && ca.valor_em_internacoes >= intern.custo * 0.5)
+    })(),
   }
 }
 

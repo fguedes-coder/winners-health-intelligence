@@ -37,6 +37,10 @@ export type FatosCarteira = {
    * pode descrever a evolução, mas continua sem projetar.
    */
   serieContrato?: boolean
+  /** Há contas antigas relevantes pagas no período. */
+  contasAntigas?: boolean
+  /** A maior parte do custo de internações do período é conta antiga. */
+  internacoesSaoContaAntiga?: boolean
 }
 
 /** "285.107" / "2.910,50" → número. */
@@ -133,6 +137,15 @@ const RE_RENOVACAO = /\b(?:renova[çc][ãa]o|renovar|reajustes?)\b/i
 const RE_ADJETIVO_SEM_BASE =
   /\b(?:excessiv[oa]s?|inadequad[oa]s?|abusiv[oa]s?)\b|interna[çc](?:ão|ões)\s+(?:\S+\s+){0,2}?desnecess[áa]ri[oa]s?|depend[êe]ncia\s+(?:d[oa]s?|de)\s+(?:\S+\s+){0,2}?(?:pronto|ps\b|urg[êe]ncia|emerg[êe]ncia|servi[çc]os?|rede|plano)|(?:longa|prolongad[ao])\s+(?:dura[çc][ãa]o|perman[êe]ncia|interna[çc])|(?:interna[çc](?:ão|ões)|perman[êe]ncias?|estadias?)\s+(?:\S+\s+){0,2}?(?:prolongad[ao]s?|longas?)\b/i
 
+// Conta antiga é calendário de pagamento da operadora — não é ação da empresa.
+// A IA de nov/26 recomendou "Análise de Contas Antigas" duas vezes.
+const RE_REVISAR_CONTA_ANTIGA =
+  /(?:an[áa]lis[ea]r?|revis[ãa]o|revisar|auditar|auditoria|compreender|investigar)[^.\n]{0,50}?contas?\s+antigas?/i
+// "Internações são o principal fator de custo" quando quase todo esse custo é
+// conta antiga — só passa se a mesma frase disser isso.
+const RE_INTERNACAO_PRINCIPAL =
+  /interna[çc](?:ão|ões)[^.\n]{0,40}?(?:principal|maior)\s+(?:fator|ofensor|vetor|causa|impacto)/i
+
 const RE_TOP_PCT_VIDAS = /\btop\s+\d+(?:[.,]\d+)?\s*%\s+(?:das|dos)\s+(?:vidas|benefici[áa]rios)/i
 
 export type ResultadoValidacao = {
@@ -210,6 +223,22 @@ export function validarAnaliseIA(
     violacoes.push(
       `qualifica a utilização como "${adjetivo[0]}" sem referência comparativa nos dados; descreva o número em vez de julgá-lo`,
     )
+  }
+
+  // 3d) contas antigas: não são ação da empresa nem "internações do mês"
+  if (fatos.contasAntigas && RE_REVISAR_CONTA_ANTIGA.test(texto)) {
+    violacoes.push(
+      'recomenda analisar/revisar as contas antigas; elas são o calendário de pagamento da operadora, não uma ação da empresa — apenas explique o efeito delas no mês',
+    )
+  }
+  if (fatos.internacoesSaoContaAntiga) {
+    const frases = texto.split(/(?<=[.!?])\s+|\n+/)
+    const solta = frases.find((f) => RE_INTERNACAO_PRINCIPAL.test(f) && !/antig/i.test(f))
+    if (solta) {
+      violacoes.push(
+        `chama internações de principal fator de custo ("${solta.trim().slice(0, 80)}") sem dizer na mesma frase que a maior parte desse custo é conta antiga (atendimento de meses atrás pago agora)`,
+      )
+    }
   }
 
   // 4) percentual de vidas inventado a partir da contagem dos 10 maiores
