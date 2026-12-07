@@ -213,7 +213,11 @@ export function MultiSelect({
   onChange: (values: string[]) => void
   options: { value: string; label: string }[]
   highlight?: boolean
-  shortcuts?: boolean
+  /**
+   * true → atalhos padrão (todas, últimos 3/6/12 meses); ou uma lista própria
+   * de atalhos, cada um com os valores que seleciona.
+   */
+  shortcuts?: boolean | { label: string; values: string[] }[]
   compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -306,25 +310,30 @@ export function MultiSelect({
           </div>
           {shortcuts && (
             <div className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2">
-              {[
-                { label: 'Selecionar todas', n: 0 },
-                { label: 'Últimos 3 meses', n: 3 },
-                { label: 'Últimos 6 meses', n: 6 },
-                { label: 'Últimos 12 meses', n: 12 },
-              ].map((s) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  onClick={() => {
+              {(Array.isArray(shortcuts)
+                ? shortcuts
+                : [
+                    { label: 'Selecionar todas', n: 0 },
+                    { label: 'Últimos 3 meses', n: 3 },
+                    { label: 'Últimos 6 meses', n: 6 },
+                    { label: 'Últimos 12 meses', n: 12 },
+                  ].map(({ label, n }) => {
                     const ordenadas = [...options].sort((a, b) =>
                       b.value.localeCompare(a.value),
                     )
-                    onChange(
-                      s.n === 0
-                        ? options.map((o) => o.value)
-                        : ordenadas.slice(0, s.n).map((o) => o.value),
-                    )
-                  }}
+                    return {
+                      label,
+                      values:
+                        n === 0
+                          ? options.map((o) => o.value)
+                          : ordenadas.slice(0, n).map((o) => o.value),
+                    }
+                  })
+              ).map((s) => (
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => onChange(s.values)}
                   className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:bg-primary/5 hover:text-foreground"
                 >
                   {s.label}

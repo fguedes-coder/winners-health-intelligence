@@ -56,7 +56,10 @@ export default async function RelatoriosPage({
     <DashboardShell title="Relatórios">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <RelatoriosCompetenciaFiltro meses={painel.competenciasLista} />
+          <RelatoriosCompetenciaFiltro
+            meses={painel.competenciasLista}
+            mesAniversario={relatorioConfig.mesAniversario}
+          />
           <ExportarRelatorios painel={painel} resumoRadar={resumoRadar} />
         </div>
 
