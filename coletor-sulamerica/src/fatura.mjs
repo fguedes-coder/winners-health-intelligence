@@ -6,7 +6,8 @@
 //   - mês com o mesmo valor               → só confere;
 //   - mês com valor diferente             → NÃO sobrescreve: registra a
 //     divergência e quem decide é o usuário.
-// Total de vidas não é tocado (vem de outra fonte).
+// Total de vidas: só preenchido por gravarVidasPorEmpresa (abaixo), quando
+// o mês está vazio e a soma das empresas bate com a fatura.
 
 import { config } from './config.mjs'
 
@@ -65,4 +66,59 @@ export async function associarFatura(db, { competencia, valor }) {
   }
   if (centavos(atual) === centavos(valor)) return { status: 'conferida', valorSistema: atual }
   return { status: 'divergente', valorSistema: atual }
+}
+
+/**
+ * Vidas e valor de cada subestipulante (Consultar Faturamento) → tabela
+ * faturas_subestipulante, usada na tabela por filial do relatório. Os dados
+ * vêm do portal e são atualizados a cada leitura.
+ *
+ * O total de vidas do mês (faturas.vidas_ativas) só é preenchido quando está
+ * vazio E a soma dos valores das empresas bate com a fatura cheia — assim a
+ * lista está completa. Nunca sobrescreve o que já foi lançado.
+ *
+ * @param {import('@supabase/supabase-js').SupabaseClient} db
+ * @param {{ competencia: string, valorFatura: number, codigos: string[],
+ *           porEmpresa: { codigo: string, vidas: number, valor: number }[] }} dados
+ * @returns {Promise<{ empresas: number, vidas: number,
+ *           totalVidas: 'gravado'|'conferido'|'divergente'|'incompleto' }>}
+ */
+export async function gravarVidasPorEmpresa(db, { competencia, valorFatura, codigos, porEmpresa }) {
+  if (!porEmpresa.length) return { empresas: 0, vidas: 0, totalVidas: 'incompleto' }
+  const agora = new Date().toISOString()
+  const { error } = await db.from('faturas_subestipulante').upsert(
+    porEmpresa.map((e) => ({ competencia, codigo: e.codigo, vidas: e.vidas, valor: e.valor, atualizado_em: agora })),
+    { onConflict: 'competencia,codigo' },
+  )
+  if (error) throw new Error(`Falha ao gravar vidas por empresa: ${error.message}`)
+
+  const vidas = porEmpresa.reduce((s, e) => s + e.vidas, 0)
+  const somaValor = porEmpresa.reduce((s, e) => s + centavos(e.valor), 0)
+  const completo =
+    codigos.every((c) => porEmpresa.some((e) => e.codigo === c)) && somaValor === centavos(valorFatura)
+  if (!completo) return { empresas: porEmpresa.length, vidas, totalVidas: 'incompleto' }
+
+  const { data: apolice } = await db.from('apolices').select('id').eq('numero', config.portal.apolice).maybeSingle()
+  if (!apolice) return { empresas: porEmpresa.length, vidas, totalVidas: 'incompleto' }
+  const { data: fatura, error: fErr } = await db
+    .from('faturas')
+    .select('id, vidas_ativas')
+    .eq('competencia', competencia)
+    .eq('apolice_id', apolice.id)
+    .maybeSingle()
+  if (fErr || !fatura) return { empresas: porEmpresa.length, vidas, totalVidas: 'incompleto' }
+  if (fatura.vidas_ativas == null) {
+    const { error: uErr } = await db
+      .from('faturas')
+      .update({ vidas_ativas: vidas, updated_at: agora })
+      .eq('id', fatura.id)
+      .is('vidas_ativas', null)
+    if (uErr) throw new Error(`Falha ao gravar o total de vidas: ${uErr.message}`)
+    return { empresas: porEmpresa.length, vidas, totalVidas: 'gravado' }
+  }
+  return {
+    empresas: porEmpresa.length,
+    vidas,
+    totalVidas: Number(fatura.vidas_ativas) === vidas ? 'conferido' : 'divergente',
+  }
 }

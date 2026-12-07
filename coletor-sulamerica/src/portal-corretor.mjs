@@ -13,6 +13,10 @@
 //
 // A tela também lista beneficiários (nome, CPF): o robô lê SÓ o cartão de
 // Pagamentos e não guarda nada além de vencimento e valor.
+//
+//   4. Ferramentas → Consultar Faturamento (opcional, mesma sessão): vidas e
+//      valor de cada subestipulante (matriz e filiais) na fatura do mês —
+//      ver lerFaturamentoPorEmpresa. Falha aqui não derruba o valor da fatura.
 
 import { chromium } from 'playwright'
 import { config } from './config.mjs'
@@ -22,10 +26,13 @@ export class VerificacaoHumana extends Error {}
 
 /**
  * @param {{ competencia: string, log: (m: string) => void,
- *           credenciais: { login: string, senha: string } }} opts
- * @returns {Promise<{ valor: number, vencimento: string }>} vencimento 'AAAA-MM-DD'
+ *           credenciais: { login: string, senha: string },
+ *           codigosEmpresa?: string[] }} opts
+ * @returns {Promise<{ valor: number, vencimento: string,
+ *           porEmpresa: { codigo: string, vidas: number, valor: number }[] }>}
+ *          vencimento 'AAAA-MM-DD'; porEmpresa vazio se não pedido ou não lido
  */
-export async function buscarValorFatura({ competencia, log, credenciais }) {
+export async function buscarValorFatura({ competencia, log, credenciais, codigosEmpresa = [] }) {
   const [ano, mes] = competencia.split('-')
   const rotulo = `${mes}/${ano}`
 
@@ -119,7 +126,20 @@ export async function buscarValorFatura({ competencia, log, credenciais }) {
       throw new Error(`Mais de uma fatura com vencimento em ${rotulo} no Portal do Corretor; confira à mão.`)
     }
     log(`fatura de ${rotulo}: vencimento ${doMes[0].vencimento}`)
-    return doMes[0]
+
+    let porEmpresa = []
+    if (codigosEmpresa.length) {
+      try {
+        porEmpresa = await lerFaturamentoPorEmpresa(page, {
+          vencimento: doMes[0].vencimento,
+          codigos: codigosEmpresa,
+          log,
+        })
+      } catch (e) {
+        log(`consulta de faturamento não lida: ${String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 200)}`)
+      }
+    }
+    return { ...doMes[0], porEmpresa }
   } finally {
     await context.close().catch(() => {})
     await browser.close().catch(() => {})
@@ -139,4 +159,125 @@ export function lerLinha(texto) {
   const valor = Number(dinheiro[1].replace(/\./g, '').replace(',', '.'))
   if (!Number.isFinite(valor) || valor <= 0) return null
   return { vencimento: `${data[3]}-${data[2]}-${data[1]}`, valor }
+}
+
+// ---------------------------------------------------------------------------
+// Vidas e valor por subestipulante — Ferramentas → Consultar Faturamento
+// (mapeado em 07/12/2026). A tela tem filtro por período, Nº Empresa e CNPJ e
+// uma tabela "Nº Empresa · Razão Social · Carteira · CNPJ · Mês · Vencimento ·
+// Vigência · Qtd. de vida · Valor · Status · Data de Pagamento".
+//
+// A tabela lista também OUTROS clientes da corretora: o robô pesquisa um
+// código de cada vez, fica só com a linha daquele código e do vencimento da
+// fatura, e devolve apenas { codigo, vidas, valor }. Nada de outro cliente é
+// guardado nem vai para o log.
+// ---------------------------------------------------------------------------
+
+const CAMINHO_FATURAMENTO = '/area-logada/#/ferramentas/consultar-faturamento/consultar-saude'
+
+/** "R$ 20.508,84" → 20508.84; "29" → 29. */
+function numeroBR(texto) {
+  const limpo = String(texto ?? '').replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')
+  const n = Number(limpo)
+  return limpo && Number.isFinite(n) ? n : null
+}
+
+/** 'AAAA-MM-DD' → Date (meio-dia, para não virar o dia no fuso). */
+const dataISO = (iso) => new Date(`${iso}T12:00:00`)
+const dd = (n) => String(n).padStart(2, '0')
+
+/**
+ * Período do filtro: o padrão do portal são os últimos 30 dias, que podem não
+ * cobrir o vencimento (coleta atrasada). O campo é um datepicker; o formato
+ * (dia/mês ou mês/dia) é deduzido do "fim" padrão, que é hoje. Se não der
+ * para deduzir ou o portal recusar, segue com o padrão.
+ */
+async function ajustarPeriodo(page, vencimento, log) {
+  const inicio = page.locator('[formcontrolname="dataInicio"]').first()
+  const fim = page.locator('[formcontrolname="dataFim"]').first()
+  if (!(await inicio.count()) || !(await fim.count())) return
+
+  const hoje = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }))
+  const valorFim = (await fim.inputValue().catch(() => '')).trim()
+  const dmy = (d) => `${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${d.getFullYear()}`
+  const mdy = (d) => `${dd(d.getMonth() + 1)}/${dd(d.getDate())}/${d.getFullYear()}`
+  const formato = valorFim === dmy(hoje) ? dmy : valorFim === mdy(hoje) ? mdy : null
+  if (!formato) {
+    log('consulta de faturamento: não reconheci o formato da data; usando o período padrão')
+    return
+  }
+
+  const venc = dataISO(vencimento)
+  const de = new Date(venc.getTime() - 5 * 86_400_000)
+  const ate = new Date(Math.min(venc.getTime() + 5 * 86_400_000, hoje.getTime()))
+  for (const [campo, data] of [[inicio, de], [fim, ate]]) {
+    await campo.fill(formato(data)).catch(() => {})
+    await campo.press('Tab').catch(() => {})
+  }
+  const conferido = (await inicio.inputValue().catch(() => '')).trim() === formato(de)
+  if (!conferido) log('consulta de faturamento: o portal não aceitou o período; usando o padrão')
+}
+
+/**
+ * Lê vidas e valor de cada código (matriz e filiais) na fatura com o
+ * vencimento informado. Códigos não encontrados ficam fora do retorno.
+ *
+ * @param {import('playwright').Page} page  já logada
+ * @param {{ vencimento: string, codigos: string[], log: (m: string) => void }} opts
+ * @returns {Promise<{ codigo: string, vidas: number, valor: number }[]>}
+ */
+async function lerFaturamentoPorEmpresa(page, { vencimento, codigos, log }) {
+  const origem = new URL(config.portalCorretor.urlLogin).origin
+  await page.goto(`${origem}${CAMINHO_FATURAMENTO}`, { waitUntil: 'domcontentloaded' })
+  const campoEmpresa = page.locator('[formcontrolname="numEmpresa"]').first()
+  await campoEmpresa.waitFor({ state: 'visible', timeout: 90_000 })
+  await ajustarPeriodo(page, vencimento, log)
+
+  const [a, m, d] = vencimento.split('-')
+  const vencBR = `${d}/${m}/${a}`
+  const botao = page.getByRole('button', { name: /pesquisar/i }).first()
+
+  // Cabeçalho e células de cada linha, só como texto.
+  const lerTabela = () =>
+    page.evaluate(() => {
+      const tabela = document.querySelector('table')
+      if (!tabela) return null
+      const cab = [...tabela.querySelectorAll('thead th')].map((th) => th.innerText.trim().toLowerCase())
+      const linhas = [...tabela.querySelectorAll('tbody tr')].map((tr) =>
+        [...tr.querySelectorAll('td')].map((td) => td.innerText.trim()),
+      )
+      return { cab, linhas }
+    })
+
+  const resultado = []
+  for (const codigo of codigos) {
+    await campoEmpresa.fill(codigo)
+    await botao.click()
+    let achado = null
+    for (const limite = Date.now() + 30_000; Date.now() < limite && !achado; ) {
+      await page.waitForTimeout(1_500)
+      const t = await lerTabela().catch(() => null)
+      if (!t) continue
+      const col = (re) => t.cab.findIndex((c) => re.test(c))
+      const iEmp = col(/empresa/)
+      const iVenc = col(/vencimento/)
+      const iVidas = col(/vida/)
+      const iValor = t.cab.findIndex((c) => c === 'valor')
+      if ([iEmp, iVenc, iVidas, iValor].some((i) => i < 0)) continue
+      const linha = t.linhas.find((c) => c[iEmp] === codigo && c[iVenc] === vencBR)
+      if (!linha) continue
+      const vidas = numeroBR(linha[iVidas])
+      const valor = numeroBR(linha[iValor])
+      if (vidas != null && valor != null && Number.isInteger(vidas) && valor > 0) {
+        achado = { codigo, vidas, valor }
+      }
+    }
+    if (achado) {
+      resultado.push(achado)
+      log(`consulta de faturamento ${codigo}: ${achado.vidas} vidas, R$ ${achado.valor.toFixed(2)}`)
+    } else {
+      log(`consulta de faturamento ${codigo}: nenhuma linha com vencimento ${vencBR}`)
+    }
+  }
+  return resultado
 }

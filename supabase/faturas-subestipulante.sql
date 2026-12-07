@@ -22,3 +22,6 @@ create policy faturas_sub_update on public.faturas_subestipulante for update to 
 create policy faturas_sub_delete on public.faturas_subestipulante for delete to authenticated using (true);
 
 grant select, insert, update, delete on public.faturas_subestipulante to authenticated;
+
+-- O robô (chave de serviço) grava a leitura da Consultar Faturamento.
+grant select, insert, update on public.faturas_subestipulante to service_role;
