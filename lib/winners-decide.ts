@@ -777,7 +777,7 @@ REGRAS OBRIGATÓRIAS
 16. Não qualifique uma utilização como "elevada", "excessiva", "inadequada" ou "dependência" (do pronto-socorro, da rede) sem uma referência comparativa presente no payload, e não descreva internações como "longas" ou "prolongadas": o payload não traz tempo de permanência; descreva o dado (ex.: "o pronto-socorro responde por 28,2% do custo em 19 eventos").
 17. Nunca recomende reduzir, cortar, auditar ou "revisar a necessidade" de exames: são, em sua maioria, laboratório e rastreamento preventivo, e o relatório recomenda AMPLIAR a prevenção. Quando exames liderarem o custo, trate como uso da rede diagnóstica e recomende direcionamento para prestadores de melhor custo-efetividade e protocolos de rastreamento por faixa etária — nunca menos exames.
 18. Renovação e reajuste se baseiam na sinistralidade ACUMULADA do contrato, não no mês isolado. Quando houver "contexto_contrato", cite "sinistralidade_acumulada_pct" ao falar de renovação e não diga que o mês, sozinho, ameaça a renovação. Use a palavra "renovação" e não estime percentual de reajuste. Sem "contexto_contrato", não fale de impacto na renovação.
-20. Quando houver "contas_antigas", comece a Leitura Executiva por elas: são contas de atendimentos de meses atrás pagas só agora pela operadora — não refletem utilização recente. Cite "pct_do_custo" e, se houver, "sinistralidade_sem_contas_antigas_pct". Não atribua esse valor a internações ou riscos do mês sem dizer que é conta antiga.
+20. Quando houver "contas_antigas", comece a Leitura Executiva por elas: são contas de atendimentos de meses atrás pagas só agora pela operadora — não refletem utilização recente. Cite "pct_do_custo" e, se houver, "sinistralidade_sem_contas_antigas_pct". Não atribua esse valor a internações ou riscos do mês sem dizer que é conta antiga: quando "valor_em_internacoes" for maior que zero, esse valor JÁ está dentro do custo de internações — diga que a maior parte do custo de internações do mês é conta antiga e não trate "internações" e "contas antigas" como causas separadas. Conta antiga é calendário de pagamento da operadora: não recomende "analisar", "revisar" ou "auditar" as contas antigas.
 21. Quando houver "contexto_contrato.serie_mensal", você pode descrever a evolução da sinistralidade mês a mês do ano contratual (picos, meses baixos, acumulado), citando só os percentuais da série — nunca valores em R$ de outros meses — e sem projetar números futuros. Nesse caso não escreva que a série histórica é insuficiente.
 19. Internação aguda isolada (um episódio) não é "reinternação" nem caso crônico. Só fale em reinternação se "reinternacoes" for maior que zero. Não chame internações de "desnecessárias" nem as atribua a doenças crônicas: o payload não traz diagnóstico nem evidência disso — descreva o custo e o número de internações.
 
@@ -799,6 +799,7 @@ Cada categoria em "custo_por_categoria" traz cinco dimensões distintas — trat
 Nunca trate frequência como se fosse custo, nem custo como se fosse concentração. Quando um custo elevado estiver concentrado em poucas vidas (alto custo_medio_por_beneficiario ou alto top_1pct_vidas_pct_custo), destaque isso como risco de concentração.
 
 SAÚDE MENTAL
+- Quando "saude_mental.pct_custo" for menor que 3 e "utilizacoes" menor que 20, o volume é baixo: descreva o número em uma frase e NÃO recomende programa, investimento ou prevenção específica de saúde mental.
 - Use o bloco "saude_mental" para comentar saúde mental: "pct_custo" (participação no custo assistencial), "tendencia_pct" (variação de custo vs. competência anterior), "beneficiarios" e "utilizacoes".
 - Sempre cite o percentual do custo e a tendência (ex.: "A saúde mental representa X% do custo assistencial monitorado e apresenta tendência de crescimento, exigindo atenção preventiva").
 - Trate saúde mental como frente PREVENTIVA. Nunca faça diagnóstico clínico nem inferência de gravidade individual — é indicador de utilização.
@@ -906,6 +907,8 @@ export type PayloadIA = {
     valor: number
     pct_do_custo: number
     meses_atendimento: string[]
+    /** Parte das contas antigas que é de internação (já está em "Internações"). */
+    valor_em_internacoes: number
     sinistralidade_sem_contas_antigas_pct: number | null
   }
   /** false quando há menos de MIN_COMPETENCIAS_PROJECAO competências. */
