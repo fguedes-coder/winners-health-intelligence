@@ -139,8 +139,13 @@ export function resumirSaudeMental(
     }))
 
   const pctFmt = pctCusto.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+  // Volume baixo (menos de 3% do custo e de 20 utilizações) não "requer
+  // monitoramento contínuo": em nov/26 eram 5 sessões de psicologia, 0,5%.
+  const baixoVolume = pctCusto < 3 && eventosSM < 20
   const interpretacao =
-    eventosSM > 0
+    eventosSM > 0 && baixoVolume
+      ? `A saúde mental teve ${eventosSM} ${eventosSM === 1 ? 'utilização' : 'utilizações'} no período, ${pctFmt}% do custo assistencial — volume baixo, acompanhado nos próximos relatórios.`
+      : eventosSM > 0
       ? `A utilização relacionada à saúde mental representa ${pctFmt}% do custo assistencial do período e requer monitoramento contínuo${
           tendenciaPct !== null && tendenciaPct > 5
             ? ', sobretudo diante da tendência de crescimento observada entre as competências'

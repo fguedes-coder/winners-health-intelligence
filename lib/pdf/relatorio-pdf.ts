@@ -9,6 +9,7 @@ import type { ResumoRadar } from '@/lib/radar-agg'
 import type { ResumoSaudeMental } from '@/lib/saude-mental-agg'
 import type { ResumoInternacoesRelatorio } from '@/lib/internacoes-relatorio'
 import type { AnaliseIA } from '@/lib/winners-decide-analysis'
+import type { ContasAntigas } from '@/lib/contas-antigas'
 import { AVISO_LGPD, type ModoPrivacidade } from '@/lib/anonimizar'
 import type { RelatorioConfig } from '@/app/relatorios/actions'
 
@@ -168,7 +169,7 @@ export type MiniResumoBeneficiario = {
 /** Competência da série histórica (utilização e fatura do mês). */
 export type PontoHistorico = { competencia: string; utilizado: number; fatura: number }
 
-/** Participação de um mês de ATENDIMENTO nos eventos pagos no recorte. */
+/** Participação de um mês de ATENDIMENTO no VALOR pago no recorte. */
 export type MesAtendimento = { mes: string; pct: number }
 
 /** Composição da base de vidas da competência de referência. */
@@ -205,6 +206,10 @@ export type RelatorioPdfInput = {
   mesesAtendimento: MesAtendimento[]
   /** Base de vidas da competência de referência (null se não importada). */
   baseVidas: BaseVidasResumo | null
+  /** Contas de atendimento antigo pagas no período (null = não pesam). */
+  contasAntigas?: ContasAntigas | null
+  /** Vidas da fatura por código de subestipulante (relatório de um mês). */
+  vidasPorSubestipulante?: Record<string, number> | null
   /** Título do documento (metadado do PDF; aparece na aba do navegador). */
   tituloDocumento?: string
   /** Imagens em data URL (base64) resolvidas no servidor. */
@@ -1647,6 +1652,26 @@ ${c.procedimentos}`]),
   }
 
   /** Caixa de interpretação executiva (destaque azul). */
+  /** Quadro de destaque em âmbar (ex.: conta antiga paga no mês). */
+  private calloutAtencao(titulo: string, texto: string) {
+    const doc = this.doc
+    this.font('normal', 9.5)
+    const linhas = doc.splitTextToSize(texto, USABLE_W - 40) as string[]
+    const h = 30 + linhas.length * 13
+    this.ensure(h + 8)
+    this.fill([255, 247, 237])
+    doc.roundedRect(MARGIN, this.y, USABLE_W, h, 6, 6, 'F')
+    this.fill(AMBER)
+    doc.rect(MARGIN, this.y, 3.5, h, 'F')
+    this.ink(AMBER)
+    this.font('bold', 9)
+    doc.text(titulo.toUpperCase(), MARGIN + 18, this.y + 18, { charSpace: 0.6 })
+    this.ink(INK)
+    this.font('normal', 9.5)
+    doc.text(linhas, MARGIN + 18, this.y + 32)
+    this.y += h + 12
+  }
+
   private calloutInterpretacao(texto: string) {
     const doc = this.doc
     const linhas = doc.splitTextToSize(texto, USABLE_W - 60) as string[]
@@ -1977,7 +2002,7 @@ ${c.procedimentos}`]),
       this.ink(INK)
       this.font('normal', 8.5)
       doc.text(
-        `${d.vidas} vida(s) · ${pct(d.pctCusto)} do custo`,
+        `${d.vidas} ${d.vidas === 1 ? 'vida' : 'vidas'} · ${pct(d.pctCusto)} do custo`,
         PAGE_W - MARGIN,
         this.y + 12,
         { align: 'right' },
@@ -2203,9 +2228,17 @@ ${c.procedimentos}`]),
     const principaisAtend = this.input.mesesAtendimento.filter((m) => m.pct >= 5).slice(0, 3)
     if (principaisAtend.length > 0) {
       this.nota(
-        `Competência é o mês em que a operadora pagou os eventos, não o mês do atendimento. Os eventos pagos neste período foram realizados em ${listaPtBR(
-          principaisAtend.map((m) => `${fmtCompExt(m.mes).toLowerCase()} (${pct(m.pct)})`),
+        `Competência é o mês em que a operadora pagou os eventos, não o mês do atendimento. Do valor pago neste período, ${listaPtBR(
+          principaisAtend.map((m) => `${pct(m.pct)} é de atendimentos de ${fmtCompExt(m.mes).toLowerCase()}`),
         )}.`,
+      )
+    }
+    const antigas = this.input.contasAntigas
+    if (antigas) {
+      const mesesTxt = listaPtBR(antigas.mesesAtendimento.map((m) => fmtCompExt(m).toLowerCase()))
+      this.calloutAtencao(
+        'Conta antiga paga no período',
+        `${formatBRL(antigas.valor)} (${pct(antigas.pctDoValor)} do valor utilizado) correspondem a ${antigas.lancamentos === 1 ? '1 lançamento' : `${antigas.lancamentos} lançamentos`} de atendimentos de ${mesesTxt}, pagos só agora pela operadora. Esse valor entra na competência de pagamento, mas não reflete utilização recente da carteira.${antigas.sinistralidadeSem != null ? ` Sem essas contas, a sinistralidade do período seria de ${pct(antigas.sinistralidadeSem)}.` : ''}`,
       )
     }
     this.kpis([
@@ -2273,10 +2306,25 @@ ${c.procedimentos}`]),
       // distingue nada — o que separa as subestipulantes é o código.
       const razoes = new Set(subs.map((s) => s.razao.trim().toUpperCase()))
       const razaoUnica = razoes.size === 1 ? subs[0].razao : null
-      // "Vidas" aqui são as vidas COM UTILIZAÇÃO e o custo é por usuário.
+      // "Vidas c/ uso" são as vidas COM UTILIZAÇÃO e o custo é por usuário.
       // Rotular como "Vidas"/"Custo/vida" contradizia o custo médio por vida
       // ativa do resumo (R$ 155 contra R$ 148–347 em ago/26).
-      const cols: Col[] = razaoUnica
+      // Com as vidas da fatura por filial (Consultar Faturamento), entra
+      // também o custo por vida ativa de cada uma.
+      const vidasSub = this.input.vidasPorSubestipulante
+      const comVidas =
+        razaoUnica && vidasSub && subs.every((s) => vidasSub[(s.codigo ?? '').trim().toUpperCase()] > 0)
+      const cols: Col[] = comVidas
+        ? [
+            { header: 'Código', width: 70 },
+            { header: 'Vidas (fatura)', width: 72, align: 'right' },
+            { header: 'Vidas c/ uso', width: 68, align: 'right' },
+            { header: 'Eventos', width: 55, align: 'right' },
+            { header: 'Valor', width: 85, align: 'right' },
+            { header: 'Custo/vida', width: 75, align: 'right' },
+            { header: 'Custo/usuário', width: USABLE_W - 425, align: 'right' },
+          ]
+        : razaoUnica
         ? [
             { header: 'Código', width: 110 },
             { header: 'Vidas c/ uso', width: 90, align: 'right' },
@@ -2294,17 +2342,33 @@ ${c.procedimentos}`]),
           ]
       this.table(
         cols,
-        subs.map((s) => [
-          s.codigo || '—',
-          ...(razaoUnica ? [] : [s.razao]),
-          String(s.vidasUtil),
-          String(s.eventos),
-          formatBRL(s.valor),
-          formatBRL(s.custoVida),
-        ]),
+        subs.map((s) => {
+          if (comVidas) {
+            const v = vidasSub![(s.codigo ?? '').trim().toUpperCase()]
+            return [
+              s.codigo || '—',
+              String(v),
+              String(s.vidasUtil),
+              String(s.eventos),
+              formatBRL(s.valor),
+              formatBRL(s.valor / v),
+              formatBRL(s.custoVida),
+            ]
+          }
+          return [
+            s.codigo || '—',
+            ...(razaoUnica ? [] : [s.razao]),
+            String(s.vidasUtil),
+            String(s.eventos),
+            formatBRL(s.valor),
+            formatBRL(s.custoVida),
+          ]
+        }),
       )
       this.nota(
-        `${razaoUnica ? `Todas as subestipulantes pertencem a ${razaoUnica} e se distinguem pelo código. ` : ''}Vidas c/ uso são as que tiveram ao menos um evento no período; o custo por usuário divide o valor por elas e, por isso, é maior que o custo médio por vida ativa do resumo executivo.`,
+        comVidas
+          ? `Todas as subestipulantes pertencem a ${razaoUnica} e se distinguem pelo código. Vidas (fatura) são as cobradas na fatura de cada uma; o custo por vida divide o valor por elas. Vidas c/ uso são as que tiveram ao menos um evento no período; o custo por usuário divide o valor por elas.`
+          : `${razaoUnica ? `Todas as subestipulantes pertencem a ${razaoUnica} e se distinguem pelo código. ` : ''}Vidas c/ uso são as que tiveram ao menos um evento no período; o custo por usuário divide o valor por elas e, por isso, é maior que o custo médio por vida ativa do resumo executivo.`,
       )
     }
 
@@ -2392,6 +2456,12 @@ ${c.procedimentos}`]),
             ],
           ],
         )
+        const antigasSin = this.input.contasAntigas
+        if (antigasSin && antigasSin.sinistralidadeSem != null) {
+          this.nota(
+            `${this.periodoLabel}: ${formatBRL(antigasSin.valor)} (${pct(antigasSin.pctDoValor)}) do valor utilizado são contas antigas pagas só agora; sem elas, a sinistralidade do período seria de ${pct(antigasSin.sinistralidadeSem)}.`,
+          )
+        }
       }
     } else {
       this.vazio(

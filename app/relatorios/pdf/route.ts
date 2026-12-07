@@ -14,6 +14,7 @@ import { getAutorizacoesGC, getInternacoesGC } from '@/lib/gestao-conectada'
 import { resumirInternacoesRelatorio } from '@/lib/internacoes-relatorio'
 import { criarAnonimizador, normalizarModoPrivacidade } from '@/lib/anonimizar'
 import { getBeneficiaryPanorama } from '@/lib/beneficiary-panorama'
+import { apurarContasAntigas } from '@/lib/contas-antigas'
 import { getRelatorioConfig } from '../actions'
 import { createClient } from '@/lib/supabase/server'
 import { contentDisposition, nomeRelatorio, periodoPorExtenso } from '@/lib/pdf/nome-arquivo'
@@ -100,6 +101,14 @@ export async function GET(request: NextRequest) {
   ])
   const { eventos, faturaPorCompetencia } = dataset
 
+  // Recorte por competência dos eventos (mesma regra de resumirRadar).
+  const mesSet = new Set(mes)
+  const eventosDoRecorte = mesSet.size
+    ? eventos.filter((e) => e.competencia && mesSet.has(e.competencia))
+    : eventos
+  // Conta de atendimento antigo paga só agora (ver lib/contas-antigas).
+  const contasAntigas = apurarContasAntigas(eventosDoRecorte, faturaPorCompetencia)
+
   // Anonimizador compartilhado entre radar, saúde mental e top utilizadores
   // (IDs consistentes: RISCO-001 aponta para o mesmo beneficiário em todo o doc).
   const anonimizador = criarAnonimizador()
@@ -149,18 +158,18 @@ export async function GET(request: NextRequest) {
   // Competência é o mês de PAGAMENTO do evento pela operadora, não o do
   // atendimento. Sem esta nota o cliente lê "utilização de agosto" quando os
   // atendimentos pagos em agosto foram, em sua maioria, de junho.
-  const mesSetAtend = new Set(mes)
+  // Pelo VALOR, não pela quantidade de lançamentos: em nov/26 a contagem dizia
+  // "87% de setembro/2026" e escondia que 45% do dinheiro era de nov/2025.
   const porMesAtendimento = new Map<string, number>()
-  let comData = 0
-  for (const e of eventos) {
-    if (mesSetAtend.size && !(e.competencia && mesSetAtend.has(e.competencia))) continue
+  let valorComData = 0
+  for (const e of eventosDoRecorte) {
     const m = e.dataAtendimento?.slice(0, 7)
-    if (!m || !/^\d{4}-\d{2}$/.test(m)) continue
-    porMesAtendimento.set(m, (porMesAtendimento.get(m) ?? 0) + 1)
-    comData++
+    if (!m || !/^\d{4}-\d{2}$/.test(m) || !(e.valorPago > 0)) continue
+    porMesAtendimento.set(m, (porMesAtendimento.get(m) ?? 0) + e.valorPago)
+    valorComData += e.valorPago
   }
   const mesesAtendimento: MesAtendimento[] = [...porMesAtendimento.entries()]
-    .map(([m, n]) => ({ mes: m, pct: comData ? (n / comData) * 100 : 0 }))
+    .map(([m, v]) => ({ mes: m, pct: valorComData ? (v / valorComData) * 100 : 0 }))
     .sort((a, b) => b.pct - a.pct)
 
   // Composição da base de vidas da competência de referência. O KPI "vidas
@@ -168,8 +177,22 @@ export async function GET(request: NextRequest) {
   // plano — misturar os dois fez o relatório de ago/26 dizer "128 vidas: 63
   // titulares e 21 dependentes" (63 + 21 = 84, as vidas com utilização).
   let baseVidas: BaseVidasResumo | null = null
+  // Vidas da fatura por subestipulante (Consultar Faturamento) — só para o
+  // relatório de um mês: o custo por vida de cada filial.
+  let vidasPorSubestipulante: Record<string, number> | null = null
   if (competenciaFim) {
     const supabase = await createClient()
+    if (competencias.length === 1) {
+      const { data: subRows } = await supabase
+        .from('faturas_subestipulante')
+        .select('codigo, vidas')
+        .eq('competencia', competenciaFim)
+      const linhasSub = (subRows ?? []) as { codigo: string; vidas: number | null }[]
+      if (linhasSub.length > 0)
+        vidasPorSubestipulante = Object.fromEntries(
+          linhasSub.filter((l) => l.vidas != null).map((l) => [l.codigo.trim().toUpperCase(), Number(l.vidas)]),
+        )
+    }
     const { data: vidasRows } = await supabase
       .from('beneficiario_vidas')
       .select('tipo')
@@ -185,6 +208,10 @@ export async function GET(request: NextRequest) {
 
   const analise = gerarAnaliseExecutiva(dataDoc, competenciaRef, historico, {
     anoContratual: Boolean(inicioAno),
+    contasAntigas,
+    saudeMental: saudeMental
+      ? { eventos: saudeMental.eventos, pctCusto: saudeMental.pctCusto }
+      : null,
   })
 
   // Análise consultiva Winners Decide IA (mesma lógica do endpoint /analyze:
@@ -195,10 +222,6 @@ export async function GET(request: NextRequest) {
   // e descreve números de outras competências num relatório mensal (ex.: citar
   // internações acumuladas do ano num PDF de um único mês). Mesma regra de
   // recorte usada por resumirRadar/resumirSaudeMental.
-  const mesSet = new Set(mes)
-  const eventosDoRecorte = mesSet.size
-    ? eventos.filter((e) => e.competencia && mesSet.has(e.competencia))
-    : eventos
   // Acumulado do ano contratual: é a base da renovação. Sem ele a IA lia
   // out/26 (137,9%) como ameaça à renovação com o contrato em 45,8%.
   const acumulado = sinistralidadeAcumulada(historico)
@@ -212,8 +235,23 @@ export async function GET(request: NextRequest) {
           ? {
               sinistralidadeAcumuladaPct: acumulado,
               periodo: `${competenciaPorExtenso(historico[0].competencia)} a ${competenciaPorExtenso(historico[historico.length - 1].competencia)}`,
+              // Só percentuais: valores de outros meses passariam do teto
+              // monetário do período e a validação derrubaria a análise.
+              serieMensal: historico.map((p) => ({
+                competencia: competenciaPorExtenso(p.competencia),
+                sinistralidadePct: p.fatura > 0 ? Number(((p.utilizado / p.fatura) * 100).toFixed(1)) : null,
+              })),
             }
           : null,
+      contasAntigas: contasAntigas
+        ? {
+            valor: Math.round(contasAntigas.valor),
+            pctDoValor: Number(contasAntigas.pctDoValor.toFixed(1)),
+            mesesAtendimento: contasAntigas.mesesAtendimento.map(competenciaPorExtenso),
+            sinistralidadeSemPct:
+              contasAntigas.sinistralidadeSem != null ? Number(contasAntigas.sinistralidadeSem.toFixed(1)) : null,
+          }
+        : null,
     },
   )
 
@@ -236,6 +274,13 @@ export async function GET(request: NextRequest) {
         const display = anon
           ? ofensor.display
           : panorama.nome || panorama.display
+        // Quando a maior parte do valor é conta antiga, a recomendação do
+        // Panorama ("monitoramento pós-alta") falaria de uma alta de meses atrás.
+        const antigo = contasAntigas?.porBeneficiario.get(ofensor.carteirinha) ?? 0
+        const resumo =
+          ofensor.valorTotal > 0 && antigo / ofensor.valorTotal >= 0.5
+            ? `${Math.round((antigo / ofensor.valorTotal) * 100)}% do valor deste beneficiário no período é de conta antiga — atendimento de mais de 6 meses atrás, paga só agora pela operadora. Não reflete utilização recente; recomenda-se apenas o acompanhamento de rotina.`
+            : panorama.analise.recomendacaoConsolidada
         return [
           {
             display,
@@ -245,7 +290,7 @@ export async function GET(request: NextRequest) {
             economia: ofensor.economia,
             participacaoPct: ofensor.participacaoPct,
             valorTotal: ofensor.valorTotal,
-            resumo: panorama.analise.recomendacaoConsolidada,
+            resumo,
           },
         ]
       },
@@ -289,6 +334,8 @@ export async function GET(request: NextRequest) {
     inicioAnoContratual: inicioAno,
     mesesAtendimento,
     baseVidas,
+    contasAntigas,
+    vidasPorSubestipulante,
     tituloDocumento: nomeDocumento,
     assets: { shield, clienteLogo },
   })

@@ -52,7 +52,19 @@ export type OpcoesAnalise = {
   /** Pergunta do usuário; usada apenas no modo 'chat'. */
   pergunta?: string
   /** Sinistralidade acumulada do ano contratual, para a IA falar de renovação. */
-  contextoContrato?: { sinistralidadeAcumuladaPct: number; periodo: string } | null
+  contextoContrato?: {
+    sinistralidadeAcumuladaPct: number
+    periodo: string
+    /** Sinistralidade de cada mês do ano contratual (só percentuais). */
+    serieMensal?: { competencia: string; sinistralidadePct: number | null }[]
+  } | null
+  /** Contas de atendimento antigo pagas no período (ver lib/contas-antigas). */
+  contasAntigas?: {
+    valor: number
+    pctDoValor: number
+    mesesAtendimento: string[]
+    sinistralidadeSemPct: number | null
+  } | null
 }
 
 /** Fatos do período contra os quais o texto gerado é conferido. */
@@ -66,6 +78,7 @@ function extrairFatos(payload: PayloadIA, faturaTotal: number | null): FatosCart
     vidasRiscoCritico: payload.vidas_risco_critico,
     competencias: payload.competencias_analisadas,
     acumuladoContratoPct: payload.contexto_contrato?.sinistralidade_acumulada_pct ?? null,
+    serieContrato: (payload.contexto_contrato?.serie_mensal?.length ?? 0) >= 2,
   }
 }
 
@@ -103,6 +116,22 @@ export async function gerarAnaliseWinnersDecide(
     payload.contexto_contrato = {
       sinistralidade_acumulada_pct: Number(opcoes.contextoContrato.sinistralidadeAcumuladaPct.toFixed(1)),
       periodo: opcoes.contextoContrato.periodo,
+      ...(opcoes.contextoContrato.serieMensal?.length
+        ? {
+            serie_mensal: opcoes.contextoContrato.serieMensal.map((s) => ({
+              competencia: s.competencia,
+              sinistralidade_pct: s.sinistralidadePct,
+            })),
+          }
+        : {}),
+    }
+  }
+  if (opcoes.contasAntigas) {
+    payload.contas_antigas = {
+      valor: opcoes.contasAntigas.valor,
+      pct_do_custo: opcoes.contasAntigas.pctDoValor,
+      meses_atendimento: opcoes.contasAntigas.mesesAtendimento,
+      sinistralidade_sem_contas_antigas_pct: opcoes.contasAntigas.sinistralidadeSemPct,
     }
   }
 
@@ -152,7 +181,7 @@ export async function gerarAnaliseWinnersDecide(
   const openai = createOpenAI({ apiKey })
   const sistema =
     fatos.competencias < MIN_COMPETENCIAS_PROJECAO
-      ? `${PROMPT_SISTEMA}\n\n${regraSerieInsuficiente(fatos.competencias)}`
+      ? `${PROMPT_SISTEMA}\n\n${regraSerieInsuficiente(fatos.competencias, fatos.serieContrato)}`
       : PROMPT_SISTEMA
   const prompt =
     modo === 'chat' ? promptChat(pergunta, payload) : promptResumo(payload)

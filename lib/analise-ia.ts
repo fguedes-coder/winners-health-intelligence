@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { DashboardData } from '@/lib/queries'
 import { formatBRL } from '@/lib/data'
+import type { ContasAntigas } from '@/lib/contas-antigas'
 
 /** Ponto da série histórica: utilização e fatura de uma competência. */
 export type PontoSerie = { competencia: string; utilizado: number; fatura: number }
@@ -17,6 +18,20 @@ export function competenciaPorExtenso(c: string): string {
 /** Percentual em pt-BR com 1 casa ("23,6%"), igual aos cartões do PDF. */
 function pctBR(v: number): string {
   return `${v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+}
+
+/** "a", "a e b", "a, b e c". */
+function lista(itens: string[]): string {
+  return itens.length <= 1 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`
+}
+
+/**
+ * Saúde mental só ganha recomendação de programa quando pesa: em nov/26 o
+ * texto falava em "tema de atenção crescente" e recomendava um programa
+ * "considerando o volume observado" para 5 sessões de psicologia (0,5%).
+ */
+export function saudeMentalRelevante(sm: { eventos: number; pctCusto: number } | null | undefined): boolean {
+  return Boolean(sm && (sm.pctCusto >= 3 || sm.eventos >= 20))
 }
 
 /** Sinistralidade acumulada da série (soma utilizado ÷ soma fatura). */
@@ -41,8 +56,19 @@ export function gerarAnaliseExecutiva(
   data: DashboardData,
   competencia: string,
   historico: PontoSerie[] = [],
-  opcoes: { anoContratual?: boolean } = {},
+  opcoes: {
+    anoContratual?: boolean
+    /** Contas de atendimento antigo pagas no período (null = não pesam). */
+    contasAntigas?: ContasAntigas | null
+    /** Saúde mental por eixo clínico (mesma base da seção própria). */
+    saudeMental?: { eventos: number; pctCusto: number } | null
+  } = {},
 ): AnaliseExecutiva {
+  const antigas = opcoes.contasAntigas ?? null
+  const fraseAntigas = antigas
+    ? `Desse valor, ${formatBRL(antigas.valor)} (${pctBR(antigas.pctDoValor)}) são contas antigas — atendimentos de ${lista(antigas.mesesAtendimento.map(competenciaPorExtenso))} pagos só agora pela operadora${antigas.sinistralidadeSem != null ? `; sem elas, a sinistralidade do mês seria de ${pctBR(antigas.sinistralidadeSem)}` : ''}.`
+    : null
+  const smRelevante = saudeMentalRelevante(opcoes.saudeMental)
   const k = data.kpis
   const sin = data.evolucaoSinistralidade.at(-1)?.valor ?? null
   // O acumulado da série é a medida técnica da carteira; o mês isolado oscila
@@ -71,6 +97,7 @@ export function gerarAnaliseExecutiva(
       `Sinistralidade de ${pctBR(sin)} no mês de referência, ${leitura(sin)}.`,
     )
   }
+  if (fraseAntigas) pontos.push(fraseAntigas)
   if (acumulado !== null && janela) {
     pontos.push(
       `No acumulado ${janela} (${historico.length} competências), a sinistralidade é de ${pctBR(acumulado)}, ${leitura(acumulado)}.`,
@@ -86,7 +113,9 @@ export function gerarAnaliseExecutiva(
 
   if (k.internacoes > 0) {
     pontos.push(
-      `Foram registradas ${k.internacoes} internações, principal vetor de custo assistencial de alta complexidade.`,
+      k.internacoes === 1
+        ? 'Foi registrada 1 internação, vetor de custo assistencial de alta complexidade.'
+        : `Foram registradas ${k.internacoes} internações, principal vetor de custo assistencial de alta complexidade.`,
     )
   }
 
@@ -106,8 +135,11 @@ export function gerarAnaliseExecutiva(
   }
 
   if (k.saudeMental > 0) {
+    const sm = opcoes.saudeMental
     pontos.push(
-      `Identificados ${k.saudeMental} eventos relacionados à saúde mental, tema de atenção crescente na gestão de benefícios.`,
+      smRelevante || !sm
+        ? `Identificados ${k.saudeMental} ${k.saudeMental === 1 ? 'evento relacionado' : 'eventos relacionados'} à saúde mental, tema de atenção crescente na gestão de benefícios.`
+        : `Saúde mental: ${k.saudeMental} ${k.saudeMental === 1 ? 'utilização' : 'utilizações'} no período (${pctBR(sm.pctCusto)} do custo assistencial), volume baixo.`,
     )
   }
 
@@ -129,6 +161,7 @@ export function gerarAnaliseExecutiva(
   ]
   if (sin !== null) {
     partesResumo.push(`A sinistralidade apurada no mês foi de ${pctBR(sin)}.`)
+    if (fraseAntigas) partesResumo.push(fraseAntigas)
     if (acumulado !== null && janela) {
       partesResumo.push(`No acumulado ${janela}, foi de ${pctBR(acumulado)}.`)
     }
@@ -168,7 +201,7 @@ export function gerarAnaliseExecutiva(
         'Acompanhar a evolução mensal da sinistralidade e atuar preventivamente caso a tendência se aproxime do ponto de equilíbrio.',
     })
   }
-  if (k.saudeMental > 0) {
+  if (k.saudeMental > 0 && (smRelevante || !opcoes.saudeMental)) {
     recomendacoes.push({
       titulo: 'Programa de saúde mental',
       descricao:
