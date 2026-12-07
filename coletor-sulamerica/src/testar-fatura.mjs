@@ -4,7 +4,8 @@
 //   node src/testar-fatura.mjs 2026-10
 //
 // Imprime vencimento e valor encontrados e o que o robô faria (gravar,
-// conferir ou apontar divergência) com a fatura lançada no Health.
+// conferir ou apontar divergência) com a fatura lançada no Health, e as
+// vidas/valor de cada subestipulante lidos na Consultar Faturamento.
 
 import { createClient } from '@supabase/supabase-js'
 import { config } from './config.mjs'
@@ -27,10 +28,14 @@ if (!credenciais.corretor) {
   process.exit(1)
 }
 
-const { valor, vencimento } = await buscarValorFatura({
+const { data: subs } = await db.from('subestipulantes').select('codigo')
+const codigosEmpresa = [...new Set((subs ?? []).map((s) => String(s.codigo ?? '').trim()).filter(Boolean))]
+
+const { valor, vencimento, porEmpresa } = await buscarValorFatura({
   competencia,
   log: (m) => console.log(`[teste] ${m}`),
   credenciais: credenciais.corretor,
+  codigosEmpresa,
 })
 
 const { data: apolice } = await db.from('apolices').select('id').eq('numero', config.portal.apolice).maybeSingle()
@@ -47,4 +52,10 @@ const acao =
       : `apontaria DIVERGÊNCIA (sistema: R$ ${sistema.toFixed(2)})`
 
 console.log(`[teste] ${competencia}: vencimento ${vencimento}, valor R$ ${valor.toFixed(2)} → ${acao}`)
+const somaVidas = porEmpresa.reduce((s, e) => s + e.vidas, 0)
+const somaValor = porEmpresa.reduce((s, e) => s + e.valor, 0)
+console.log(
+  `[teste] por empresa (${porEmpresa.length} de ${codigosEmpresa.length}): ${somaVidas} vidas, R$ ${somaValor.toFixed(2)}` +
+    (Math.round(somaValor * 100) === Math.round(valor * 100) ? ' — bate com a fatura' : ' — NÃO bate com a fatura'),
+)
 process.exit(0)

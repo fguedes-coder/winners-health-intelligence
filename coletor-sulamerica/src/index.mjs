@@ -14,7 +14,7 @@ import { config } from './config.mjs'
 import { ArquivoIndisponivel, ArquivoSolicitado, baixarContasPagas } from './portal.mjs'
 import { carregarCredenciais, carregarCredenciaisGC } from './credenciais.mjs'
 import { buscarValorFatura } from './portal-corretor.mjs'
-import { associarFatura } from './fatura.mjs'
+import { associarFatura, gravarVidasPorEmpresa } from './fatura.mjs'
 import { coletarGestaoConectada, varrerBeneficiarios } from './gestao-conectada.mjs'
 import { lerAnexos } from './anexos.mjs'
 import {
@@ -194,10 +194,14 @@ async function coletarFatura(coleta, credenciais) {
   }
 
   try {
-    const { valor, vencimento } = await buscarValorFatura({
+    // Matriz e filiais cadastradas: vidas e valor de cada uma na fatura.
+    const { data: subs } = await db.from('subestipulantes').select('codigo')
+    const codigosEmpresa = [...new Set((subs ?? []).map((s) => String(s.codigo ?? '').trim()).filter(Boolean))]
+    const { valor, vencimento, porEmpresa } = await buscarValorFatura({
       competencia,
       log: (m) => log(`  ${m}`),
       credenciais: credenciais.corretor,
+      codigosEmpresa,
     })
     const { status, valorSistema } = await associarFatura(db, { competencia, valor })
     await registrar({
@@ -208,6 +212,14 @@ async function coletarFatura(coleta, credenciais) {
       fatura_mensagem: null,
     })
     log(`  fatura ${status}: R$ ${valor.toFixed(2)}${valorSistema != null ? ` (sistema: R$ ${valorSistema.toFixed(2)})` : ''}`)
+    if (porEmpresa.length) {
+      try {
+        const r = await gravarVidasPorEmpresa(db, { competencia, valorFatura: valor, codigos: codigosEmpresa, porEmpresa })
+        log(`  vidas por empresa: ${r.empresas} de ${codigosEmpresa.length} empresas, ${r.vidas} vidas (total do mês: ${r.totalVidas})`)
+      } catch (e) {
+        log(`  vidas por empresa: erro: ${String(e?.message ?? e).slice(0, 200)}`)
+      }
+    }
   } catch (e) {
     const mensagem = String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 300)
     await registrar({ fatura_status: 'erro', fatura_mensagem: mensagem })
