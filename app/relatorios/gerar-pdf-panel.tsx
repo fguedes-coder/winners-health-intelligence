@@ -32,6 +32,7 @@ import {
   removerLogoCliente,
   type RelatorioConfig,
 } from './actions'
+import { EnviarRelatorioEmail } from './enviar-email'
 
 export function GerarPdfPanel({
   config,
@@ -301,6 +302,7 @@ export function GerarPdfPanel({
             — com capa institucional, cabeçalho e rodapé próprios.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <EnviarRelatorioEmail mes={mes} />
             <Button
               variant="secondary"
               onClick={() => abrirRelatorio('anonimizado')}
