@@ -140,3 +140,18 @@ o que falta, para a próxima sessão retomar sem precisar reexplorar o código.
   outros clientes da corretora: só as linhas da DMS são guardadas.
 - O login do robô no Portal do Corretor vem caindo no reCAPTCHA de imagens
   (o robô não resolve): nesses meses, fatura e vidas por filial ficam à mão.
+
+## Envio do relatório por e-mail (08/12/2026, PR feat/envio-relatorio-email)
+
+- Relatórios → "Enviar por e-mail": prévia exata do e-mail (mesmo layout
+  aprovado, com sinistralidade acumulada do ano contratual e linguagem de
+  break-even 70%–75%) e anexo SEMPRE anonimizado, gerado na hora.
+- Montagem única em `lib/relatorio/montar-relatorio.ts` (PDF e e-mail usam os
+  mesmos números); corpo em `lib/email/relatorio-email.ts` (HTML com estilo
+  em `<span>` — o Outlook ignora CSS de `<div>`/`<td>`).
+- Sai pela caixa da Winners no mailcow (mesma VPS; SMTP 587, IMAP 993) e a
+  cópia é gravada em "Enviados" por IMAP (`lib/email/envio.ts`). Remetente e
+  senha de aplicativo em Configurações → E-mail de envio (Vault, secret
+  `email_relatorio_senha`). SQL: `supabase/envio-relatorio-email.sql`.
+  Destinatários do último envio ficam salvos em `relatorio_config.email_para`;
+  cada disparo fica em `relatorio_envios`.
